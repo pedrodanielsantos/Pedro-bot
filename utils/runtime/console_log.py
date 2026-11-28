@@ -1,7 +1,7 @@
 """The console log: one file per day, gzipped once the day is over.
 
 run.py's ConsoleSink is the only writer. It keeps the raw stream, ANSI colors
-included, as logs/console/console.2026-11-27.0.raw. Downloads strip the colors
+included, as logs/console.2026-11-27.0.raw. Downloads strip the colors
 on the way out.
 
 A day's file is a "part"; a day that outgrows MAX_PART_BYTES continues in part .1,
@@ -96,7 +96,7 @@ class DailyLog:
         return next((p for p in self.parts() if p.id == part_id), None)
 
 
-CONSOLE_LOG = DailyLog(os.path.join(LOG_DIR, "console"), "console", ".raw")
+CONSOLE_LOG = DailyLog(LOG_DIR, "console", ".raw")
 
 
 def _display_bytes(line: bytes) -> bytes:

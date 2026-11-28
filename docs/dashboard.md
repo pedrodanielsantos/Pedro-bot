@@ -36,7 +36,7 @@ in the header lists each day's log as plain text.
 file per day:
 
 ```
-logs/console/console.2026-11-27.0.raw
+logs/console.2026-11-27.0.raw
 ```
 
 Restarts continue the day's file, marked by a `run.py started` line. A finished
