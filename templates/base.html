@@ -152,7 +152,16 @@
             transition: color 0.12s, background 0.12s;
         }
 
-        .icon-btn:hover { color: var(--text); background: var(--border); }
+        .icon-btn:hover,
+        .icon-btn.is-open { color: var(--text); background: var(--border); }
+
+        /* The trail's icon buttons as one toolbar: tucked against the subtitle and
+           touching each other, so each icon's spacing comes from its own padding. */
+        .header-tools {
+            display: flex;
+            align-items: center;
+            margin-left: -8px;
+        }
 
         /* An icon box has no baseline, so one is synthesized from its bottom edge and
            the glyph sits high against the text. This drops it onto the middle of the
@@ -254,25 +263,33 @@
             text-indent: 0;
         }
 
-        /* A popover menu, placed under its button by the page's script. */
+        /* A popover menu, placed by the page's script flush under the header and in
+           its colour, so it reads as part of the header rather than a floating card.
+           No top border or top radius for the same reason. */
         .menu {
             position: fixed;
             inset: auto;
             margin: 0;
-            width: min(280px, calc(100vw - 16px));
+            width: min(240px, calc(100vw - 16px));
             max-height: min(60vh, 420px);
             overflow-y: auto;
-            padding: 6px;
+            padding: 4px;
             background: var(--surface);
             color: var(--text);
             border: 1px solid var(--border);
-            border-radius: var(--radius);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
             font-size: 12px;
         }
 
+        /* A slightly lighter band across the menu's full width, so the menu has an
+           edge of its own against the header it hangs from. The negative margin
+           cancels the menu's padding; the padding keeps the text in line with the items'. */
         .menu-label {
-            padding: 6px 8px 4px;
+            margin: -4px -4px 4px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.03);
             font-size: 11px;
             font-weight: 600;
             text-transform: uppercase;
@@ -285,7 +302,7 @@
             justify-content: space-between;
             gap: 10px;
             padding: 6px 8px;
-            border-radius: 4px;
+            border-radius: 3px;
             color: inherit;
             text-decoration: none;
         }
