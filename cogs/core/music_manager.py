@@ -109,6 +109,16 @@ def _cancel_announcement(player: wavelink.Player, track: wavelink.Playable | Non
         player.announcement = None
 
 
+def _awaiting_audio(player: wavelink.Player, track: wavelink.Playable) -> bool:
+    """Whether track's announcement is still waiting for its first audio."""
+    pending = getattr(player, "announcement", None)
+    # Compared by value: the start and end events each carry their own copy.
+    if pending is None or getattr(player, "audio_track", None) == track:
+        return False
+    announced, task = pending
+    return announced == track and not task.done()
+
+
 def _pop_failure(player: wavelink.Player, track: wavelink.Playable) -> tuple[str, bool] | None:
     """The failure recorded for track as (detail, stuck), cleared either way."""
     failure = getattr(player, "track_failure", None)
@@ -352,11 +362,12 @@ class MusicManager(commands.Cog):
             return
 
         # Lavalink sends this before the track has loaded, so a track that is
-        # about to fail starts too. The announcement waits for its audio.
+        # about to fail starts too. The announcement waits for its audio, and
+        # always runs, since the track end reads it to spot a silent failure.
         _cancel_announcement(player)
-        if getattr(player, "home", None) is not None:
-            task = asyncio.create_task(self._announce(player, payload.track))
-            player.announcement = (payload.track, task)
+        player.audio_track = None
+        task = asyncio.create_task(self._announce(player, payload.track))
+        player.announcement = (payload.track, task)
 
         # Searches the node: one track's worth per track played, which keeps a
         # long Spotify playlist from resolving all at once.
@@ -366,6 +377,9 @@ class MusicManager(commands.Cog):
         """Posts "Now playing" for track once its audio is going out."""
         if not await _wait_for_audio(player, track):
             return
+        # Marked before the posting below, so a track ending meanwhile still
+        # reads as heard.
+        player.audio_track = track
 
         channel = await announce_channel(self.bot, player)
         if channel is None:
@@ -417,20 +431,29 @@ class MusicManager(commands.Cog):
             logger.info(f"Track {_track_ref(track)} ended ({payload.reason}), player gone")
             return
 
+        # A failed load can arrive as finished with no exception before it, so a
+        # track that finished while still awaiting its first audio never played.
+        # Read before the cancel below drops the pending announcement.
+        silent = payload.reason == "finished" and _awaiting_audio(player, track)
         _cancel_announcement(player, track)
         failure = _pop_failure(player, track)
         # Every branch below that does nothing is otherwise silent.
         logger.info(
             f"Track {_track_ref(track)} ended ({payload.reason}), "
-            f"failure {'recorded' if failure else 'none'}, connected {bool(player.connected)}"
+            f"failure {'recorded' if failure else 'none'}, "
+            f"{'no audio, ' if silent else ''}connected {bool(player.connected)}"
         )
 
         # replaced: something else was played over it. cleanup: the player is gone.
         if payload.reason not in ("finished", "stopped", "loadFailed") or not player.connected:
             return
 
-        if payload.reason == "loadFailed" or (failure is not None and failure[1]):
-            await self._recover(player, track, failure[0] if failure else "unknown error")
+        if payload.reason == "loadFailed" or (failure is not None and failure[1]) or silent:
+            if failure is not None:
+                detail = failure[0]
+            else:
+                detail = "it ended before any audio" if silent else "unknown error"
+            await self._recover(player, track, detail)
             return
 
         if failure is not None:

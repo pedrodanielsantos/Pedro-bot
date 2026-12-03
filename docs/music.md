@@ -337,6 +337,13 @@ player. The end handler reads it and plays a stand-in straight away, or the next
 queued track when there is none. A `TrackStuckEvent` takes the same path: the
 track is marked stuck and skipped, and its end is treated as a failed load.
 
+The same refusal can also arrive as `finished` with no `TrackExceptionEvent`
+before it, which reads like a track that played through. So a track that ends
+as `finished` while its [Now playing](#now-playing) check is still waiting for
+audio is treated as a failed load too. A track whose audio is first seen past
+`MUSIC_ANNOUNCE_TIMEOUT` has no pending check left by its end, so it is never
+mistaken for one.
+
 A stand-in takes the failed track's place in the queue, so it keeps the number
 and a later queue loop plays it. If a command started another track during the
 search, the failed track stays as a lost row and the stand-in plays next instead.
@@ -385,7 +392,8 @@ polling the node's player state every `MUSIC_ANNOUNCE_POLL` seconds until the
 reported position moves past 0. That position is the timecode of the last frame
 handed to Discord, so it only moves once the track is audible. A track that ends
 first, or has no audio after `MUSIC_ANNOUNCE_TIMEOUT` seconds (extended while
-paused), is not announced.
+paused), is not announced. The check runs for every track, with or without
+anywhere to post, since the track end reads it to spot a silent failure.
 
 The announcement's footer names who queued the track, from a `requester_id` in
 its `extras`. `with_requester()` in
