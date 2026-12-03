@@ -34,9 +34,10 @@ MUSIC_SEARCH_CACHE = 64          # queries whose results are kept, shared by the
 MUSIC_SEARCH_CACHE_TTL = 180     # seconds a cached search stays usable
 
 # Search prefixes tried, in order, to replace a track the node refuses to
-# stream. A YouTube Music entry that fails often has a plain YouTube upload that
-# doesn't, so ytsearch comes before leaving YouTube entirely.
-MUSIC_FALLBACK_SOURCES = ("ytsearch", "scsearch")
+# stream. ytmsearch leads because a song can have several YouTube Music uploads
+# under different ids, one refused while another plays. ytsearch comes before
+# leaving YouTube entirely.
+MUSIC_FALLBACK_SOURCES = ("ytmsearch", "ytsearch", "scsearch")
 MUSIC_FALLBACK_TOLERANCE = 15  # seconds a replacement may differ in length from the original
 # Stand-ins tried before a track is given up on. A search only reaches this if
 # every earlier stand-in also failed to play, which SoundCloud now makes routine:

@@ -26,7 +26,6 @@ from utils.music.playback import (
     idle_notice,
     listeners,
     play_next,
-    search_author,
     track_queue,
     voice_label,
 )
@@ -90,12 +89,13 @@ def _original(track: wavelink.Playable) -> tuple[str, str]:
     """Title and author of the track a stand-in replaces, or of the track itself.
 
     Set on the first stand-in and carried down the chain, so a stand-in for a
-    stand-in still names what was queued.
+    stand-in still names what was queued. The author keeps any " - Topic"
+    suffix, which can be all that tells the original apart from its stand-in.
     """
     extras = _extras_dict(track)
     if "original_title" in extras:
         return str(extras["original_title"]), str(extras.get("original_author", ""))
-    return track.title, search_author(track)
+    return track.title, track.author or ""
 
 
 def _cancel_announcement(player: wavelink.Player, track: wavelink.Playable | None = None):

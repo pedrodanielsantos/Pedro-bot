@@ -283,8 +283,12 @@ not available". `music_manager` plays a stand-in in their place.
 ### Finding a stand-in
 
 The author, minus any `- Topic` suffix naming an auto-generated channel, and the
-title are searched on `MUSIC_FALLBACK_SOURCES` (plain YouTube, then SoundCloud).
-A candidate must be within `MUSIC_FALLBACK_TOLERANCE` seconds of the original's
+title are searched on `MUSIC_FALLBACK_SOURCES` (YouTube Music, then plain
+YouTube, then SoundCloud). YouTube Music goes first because a song can have more
+than one upload there under different ids, and YouTube can refuse one while
+another plays. The failed id is excluded, so the search can land on another
+upload with its album art before a plain YouTube one such as a visualizer. A
+candidate must be within `MUSIC_FALLBACK_TOLERANCE` seconds of the original's
 length, but length alone picks the wrong song: a cover, a live take or a sped up
 edit runs about as long and can outrank the original. So candidates in that
 window are then:
@@ -405,6 +409,8 @@ who has since left the guild gets no footer.
 A stand-in's announcement adds a line naming the track it replaces. The
 original's title and author ride on the stand-in's `extras` next to its fallback
 depth and requester, so a stand-in for a stand-in still names what was queued.
+The author is shown as the node reported it, `- Topic` included, since a
+YouTube Music stand-in can differ from the original only in that suffix.
 
 ### Command replies
 
