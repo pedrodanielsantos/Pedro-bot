@@ -48,7 +48,7 @@ MUSIC_FALLBACK_ATTEMPTS = 3
 MUSIC_VERSION_MARKERS = (
     "remix", "live", "cover", "acoustic", "instrumental", "karaoke",
     "sped up", "slowed", "nightcore", "reverb", "8d", "mashup",
-    "bootleg", "flip", "rework", "vip",
+    "bootleg", "flip", "rework", "vip", "edit", "extended",
 )
 MUSIC_MATCH_FLOOR = 0.6  # fraction of the wanted title's words a candidate must carry
 
