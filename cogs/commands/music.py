@@ -36,6 +36,7 @@ from utils.music.playback import (
     format_numbered,
     format_track,
     format_track_length,
+    idle_notice,
     music_channel,
     music_clients,
     nearest_search,
@@ -787,16 +788,23 @@ class Music(SessionMixin, commands.Cog):
 
         # Emptied first, so the track end the skip causes finds nothing to play.
         queue.clear()
-        if player.current:
+        playing = player.current is not None
+        if playing:
             await player.skip(force=True)
         # After the skip, so nothing is heard in between. A pause left on would
         # carry over to the next /play.
         if player.paused:
             await player.pause(False)
 
+        # The queue end notice is skipped for a cleared queue, so it goes here.
+        # With nothing playing it was already posted when the queue ran out.
+        if playing:
+            description = f"Stopped playback and cleared the queue. {idle_notice()}"
+        else:
+            description = "Cleared the queue."
         await self._reply(
             interaction,
-            await guild_embed(interaction.guild_id, "Stopped playback and cleared the queue."),
+            await guild_embed(interaction.guild_id, description),
             await self._elsewhere(interaction), player,
         )
 

@@ -14,6 +14,7 @@ from config.constants import (
     MUSIC_AUTOCOMPLETE_LIMIT,
     MUSIC_FALLBACK_SOURCES,
     MUSIC_FALLBACK_TOLERANCE,
+    MUSIC_IDLE_TIMEOUT,
     MUSIC_MATCH_FLOOR,
     MUSIC_MISS_LIMIT,
     MUSIC_PREFETCH,
@@ -200,6 +201,17 @@ def format_track_length(milliseconds: int) -> str:
     if hours:
         return f"{hours}:{minutes:02d}:{seconds:02d}"
     return f"{minutes}:{seconds:02d}"
+
+
+def idle_notice() -> str:
+    """When an idle player leaves, as told once its queue runs out."""
+    minutes, seconds = divmod(MUSIC_IDLE_TIMEOUT, 60)
+    wait = " and ".join(
+        f"{amount} {unit}{'s' if amount != 1 else ''}"
+        for amount, unit in ((minutes, "minute"), (seconds, "second"))
+        if amount
+    )
+    return f"Leaving in {wait} unless something is queued."
 
 
 def track_length(track: wavelink.Playable) -> str:

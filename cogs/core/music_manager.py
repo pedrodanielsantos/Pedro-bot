@@ -23,6 +23,7 @@ from utils.music.playback import (
     fill_queue,
     find_replacement,
     format_track,
+    idle_notice,
     listeners,
     play_next,
     search_author,
@@ -444,7 +445,10 @@ class MusicManager(commands.Cog):
         """Posts that the queue ran out, if play_next found nothing to start."""
         if not player.connected or player.current is not None:
             return
-        if track_queue(player).next_index() is not None:
+        queue = track_queue(player)
+        # Played tracks keep their place, so an empty list means a /clear,
+        # whose reply already carries the notice.
+        if not queue.tracks or queue.next_index() is not None:
             return
 
         channel = await announce_channel(self.bot, player)
@@ -452,13 +456,7 @@ class MusicManager(commands.Cog):
             return
 
         # Wavelink restarts the idle timer on every track end.
-        minutes, seconds = divmod(MUSIC_IDLE_TIMEOUT, 60)
-        wait = " and ".join(
-            f"{amount} {unit}{'s' if amount != 1 else ''}"
-            for amount, unit in ((minutes, "minute"), (seconds, "second"))
-            if amount
-        )
-        notice = f"The queue has ended. Leaving in {wait} unless something is queued."
+        notice = f"The queue has ended. {idle_notice()}"
         label = voice_label(self.bot, player)
         if label is not None:
             notice += f"\n{label}"
