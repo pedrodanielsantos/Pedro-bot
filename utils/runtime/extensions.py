@@ -29,6 +29,13 @@ def reload_shared_modules():
                 live_connection = getattr(module, "db", None)
                 importlib.reload(module)
                 module.db = live_connection
+            elif name == "utils.music.playback":
+                # Live queues hold instances of PendingTrack, so a new class would
+                # fail their isinstance checks. Changes to the class need a restart.
+                pending_class = getattr(module, "PendingTrack", None)
+                importlib.reload(module)
+                if pending_class is not None:
+                    module.PendingTrack = pending_class
             else:
                 importlib.reload(module)
 
