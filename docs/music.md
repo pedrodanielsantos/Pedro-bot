@@ -195,10 +195,16 @@ but stays in the channel with the volume and loop mode as they were, and lifts a
 pause. `/stop` also leaves, which discards the player. A cleared player still
 leaves by itself after `MUSIC_IDLE_TIMEOUT` seconds with nothing playing.
 
-`/skip` takes the current track's number or any later one, and skipping the
-current track leaves it listed as played. `/move` only takes tracks after the
-current one, on either side of the move. Its tracks land in order starting at
-`to`, so `/move 5-8 2` makes them 2 to 5. Both refuse a played number.
+`/skip` takes the current track's number or any later one, and refuses a played
+number. Skipping the current track leaves it listed as played.
+
+`/move` takes any track but the current one, and a played track it moves is
+queued again. `to` is numbered as `/queue` shows the queue before the move, and
+the tracks take that track's place in order: before it when they come from
+later, so `/move 5-8 2` makes them 2 to 5, and after it when they come from
+earlier, so `/move 2-4 9` makes them 7 to 9. A `to` past the end means the end.
+They can't land before the current track, or the last played one when nothing
+is playing.
 
 A track with no source or stand-in stays as a struck-through row, a `PendingTrack`
 with `lost` set, so the numbers after it hold. Playback passes over it, including

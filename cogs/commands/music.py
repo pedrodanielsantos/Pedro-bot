@@ -710,7 +710,7 @@ class Music(SessionMixin, commands.Cog):
     @app_commands.command(name="move", description="Move queued tracks to another position")
     @app_commands.describe(
         position="A queue position, range or list like 3, 2-5 or 1,4,7-9",
-        to="The position they move to, in order from there",
+        to="The position they take, numbered as /queue shows it now",
     )
     async def move(self, interaction: discord.Interaction, position: str, to: int):
         player = require_player(interaction)
@@ -738,23 +738,34 @@ class Music(SessionMixin, commands.Cog):
         leaving = sum(index <= played for index in positions)
         cursor = queue.cursor - leaving
 
-        # Nothing can land before what hasn't started.
-        lowest = cursor + 2
-        highest = len(queue.tracks) - len(positions) + 1
-        if not lowest <= to <= highest:
-            raise UserError(f"That can only go from position {lowest} to {highest}.")
+        # to is numbered as the queue stands, so it reads off /queue. The tracks
+        # take that track's place: after it when they come from earlier, before
+        # it when they come from later. Past the end means the end.
+        to = max(1, min(to, len(queue.tracks)))
+        dropping = set(positions)
+        # The index they're inserted at, once they're out of the list.
+        slot = sum(index not in dropping for index in range(1, to))
+        if to not in dropping and positions[0] < to:
+            slot += 1
 
-        span = number_span(to, len(positions))
-        if not leaving and positions == list(range(to, to + len(positions))):
-            raise UserError(f"That's already at position {span}.")
+        # Nothing can land before what hasn't started.
+        if slot < cursor + 1:
+            state = "is playing" if player.current else "has already played"
+            raise UserError(
+                f"Track {queue.cursor + 1} {state}, so tracks can only go after it."
+            )
 
         moving = [queue.tracks[index - 1] for index in positions]
-        dropping = set(positions)
         order = [
             track for index, track in enumerate(queue.tracks, 1)
             if index not in dropping
         ]
-        order[to - 1:to - 1] = moving
+        order[slot:slot] = moving
+
+        span = number_span(slot + 1, len(moving))
+        if all(new is old for new, old in zip(order, queue.tracks)):
+            raise UserError(f"That's already at position {span}.")
+
         queue.tracks[:] = order
         queue.cursor = cursor
 
