@@ -626,11 +626,10 @@ class Music(SessionMixin, commands.Cog):
             )
             return
 
-        # Numbers as /queue prints them. The track playing can be named too, but
-        # nothing before it, which has already played.
+        # Numbers as /queue prints them. Played tracks can be named too, which
+        # drops them from what queue loop plays again.
         queue = track_queue(player)
-        number = queue.cursor + 1 if player.current else queue.cursor + 2
-        if number > len(queue.tracks):
+        if not queue.tracks:
             raise UserError("The queue is empty, so there's nothing in it to skip.")
 
         try:
@@ -640,20 +639,22 @@ class Music(SessionMixin, commands.Cog):
         except ValueError as e:
             raise UserError(str(e))
 
-        if positions[0] < number:
-            raise UserError(f"Track {positions[0]} has already played.")
-
         removed = [queue.tracks[index - 1] for index in positions]
 
+        # The current track is only stopped, so it keeps its number like any
+        # other played track. Each played track that leaves shifts the cursor
+        # down a number.
+        playing = queue.cursor + 1 if player.current else None
+        dropping = set(positions) - {playing}
+        shift = sum(index <= queue.cursor + 1 for index in dropping)
         # Rebuilt rather than deleted in place, where every removal would shift
         # the positions after it.
-        dropping = set(positions)
-        queue.set_upcoming([
-            track for index, track in enumerate(queue.upcoming, queue.cursor + 2)
+        queue.tracks[:] = [
+            track for index, track in enumerate(queue.tracks, 1)
             if index not in dropping
-        ])
-        # Only stopped, so it keeps its number like any other played track.
-        if player.current and queue.cursor + 1 in dropping:
+        ]
+        queue.cursor -= shift
+        if playing in positions:
             await player.skip(force=True)
 
         if len(removed) == 1:
@@ -704,8 +705,10 @@ class Music(SessionMixin, commands.Cog):
             return []
 
         queue = track_queue(player)
+        # What's playing and next comes first, then what has played.
         start = queue.cursor if player.current else queue.cursor + 1
-        return self._position_choices(queue, range(start, len(queue.tracks)), current)
+        indices = [*range(start, len(queue.tracks)), *range(start)]
+        return self._position_choices(queue, indices, current)
 
     @app_commands.command(name="move", description="Move queued tracks to another position")
     @app_commands.describe(

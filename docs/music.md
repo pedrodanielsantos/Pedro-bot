@@ -195,8 +195,9 @@ but stays in the channel with the volume and loop mode as they were, and lifts a
 pause. `/stop` also leaves, which discards the player. A cleared player still
 leaves by itself after `MUSIC_IDLE_TIMEOUT` seconds with nothing playing.
 
-`/skip` takes the current track's number or any later one, and refuses a played
-number. Skipping the current track leaves it listed as played.
+`/skip` takes any number. Skipping the current track leaves it listed as played,
+and any other track it names leaves the queue, so a played one stops coming back
+in queue loop mode.
 
 `/move` takes any track but the current one, and a played track it moves is
 queued again. `to` is numbered as `/queue` shows the queue before the move, and
