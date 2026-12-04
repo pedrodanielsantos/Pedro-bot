@@ -25,6 +25,7 @@ from config.constants import (
 )
 from db.database import get_music_announce_channel, get_music_dj_role
 from utils.errors import UserError
+from utils.text import plural
 
 logger = logging.getLogger("music")
 
@@ -207,7 +208,7 @@ def idle_notice() -> str:
     """When an idle player leaves, as told once its queue runs out."""
     minutes, seconds = divmod(MUSIC_IDLE_TIMEOUT, 60)
     wait = " and ".join(
-        f"{amount} {unit}{'s' if amount != 1 else ''}"
+        f"{amount} {plural(amount, unit)}"
         for amount, unit in ((minutes, "minute"), (seconds, "second"))
         if amount
     )

@@ -66,6 +66,7 @@ from utils.music.tidal import (
 from utils.music.youtube import fetch_playlist, parse_youtube_playlist, youtube_configured
 from utils.paginator import PaginatorView
 from utils.parsing import parse_number_spec
+from utils.text import plural
 
 logger = logging.getLogger("music")
 
@@ -89,10 +90,6 @@ LOOP_NOTICES = {
 }
 
 
-def _plural(count: int, noun: str) -> str:
-    return f"{count} {noun}{'s' if count != 1 else ''}"
-
-
 def queue_summary(player: wavelink.Player) -> str | None:
     """The /queue footer: time left and loop mode, or None if neither applies."""
     left = queue_time_left(player)
@@ -102,9 +99,9 @@ def queue_summary(player: wavelink.Player) -> str | None:
         line = f"Estimated time left: `{format_track_length(left.milliseconds)}`"
         uncounted = []
         if left.streams:
-            uncounted.append(_plural(left.streams, "live stream"))
+            uncounted.append(f"{left.streams} {plural(left.streams, 'live stream')}")
         if left.unknown:
-            uncounted.append(f"{_plural(left.unknown, 'track')} of unknown length")
+            uncounted.append(f"{left.unknown} {plural(left.unknown, 'track')} of unknown length")
         if uncounted:
             line += f", plus {' and '.join(uncounted)}"
         parts.append(line)
@@ -330,7 +327,7 @@ class Music(SessionMixin, commands.Cog):
         count = len(playlist.tracks)
         description = (
             f"`{number_span(first, count)}.` **{playlist.name}**\n"
-            f"{count} track{'s' if count != 1 else ''} added."
+            f"{count} {plural(count, 'track')} added."
         )
         if count == MUSIC_YOUTUBE_LIMIT and playlist.total > count:
             description += f"\nThe first {count} of {playlist.total}, which is as many as I take."
@@ -369,7 +366,7 @@ class Music(SessionMixin, commands.Cog):
                 title="Playlist up next" if front else "Playlist queued",
                 description=(
                     f"`{number_span(first, added)}.` **{results.name}**\n"
-                    f"{added} track{'s' if added != 1 else ''} added."
+                    f"{added} {plural(added, 'track')} added."
                 ),
                 color=color,
             )
@@ -433,7 +430,7 @@ class Music(SessionMixin, commands.Cog):
         count = len(entity.tracks)
         description = (
             f"`{number_span(first, count)}.` **{entity.name}**\n"
-            f"{count} track{'s' if count != 1 else ''} added."
+            f"{count} {plural(count, 'track')} added."
         )
         if count == MUSIC_SPOTIFY_LIMIT:
             description += f"\nSpotify lists at most {MUSIC_SPOTIFY_LIMIT}, so a longer one is cut short."
@@ -529,7 +526,7 @@ class Music(SessionMixin, commands.Cog):
         count = len(collection.tracks)
         description = (
             f"`{number_span(first, count)}.` **{collection.name}**\n"
-            f"{count} track{'s' if count != 1 else ''} added."
+            f"{count} {plural(count, 'track')} added."
         )
         if collection.total > count:
             # Unlike Spotify, the real length is known, so it is named rather
