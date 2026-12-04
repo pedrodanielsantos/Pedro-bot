@@ -44,6 +44,7 @@ from utils.music.playback import (
     parse_position,
     play_next,
     progress_bar,
+    queue_time_left,
     require_dj,
     require_node,
     require_player,
@@ -81,6 +82,38 @@ LOOP_MODES = {
     "track": wavelink.QueueMode.loop,
     "queue": wavelink.QueueMode.loop_all,
 }
+
+LOOP_NOTICES = {
+    wavelink.QueueMode.loop: "Looping the current track",
+    wavelink.QueueMode.loop_all: "Looping the whole queue",
+}
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'s' if count != 1 else ''}"
+
+
+def queue_summary(player: wavelink.Player) -> str | None:
+    """The /queue footer: time left and loop mode, or None if neither applies."""
+    left = queue_time_left(player)
+    parts = []
+
+    if left.milliseconds or left.streams or left.unknown:
+        line = f"Estimated time left: `{format_track_length(left.milliseconds)}`"
+        uncounted = []
+        if left.streams:
+            uncounted.append(_plural(left.streams, "live stream"))
+        if left.unknown:
+            uncounted.append(f"{_plural(left.unknown, 'track')} of unknown length")
+        if uncounted:
+            line += f", plus {' and '.join(uncounted)}"
+        parts.append(line)
+
+    loop = LOOP_NOTICES.get(track_queue(player).mode)
+    if loop:
+        parts.append(loop)
+
+    return f"-# {' - '.join(parts)}" if parts else None
 
 
 class Music(SessionMixin, commands.Cog):
@@ -951,14 +984,16 @@ class Music(SessionMixin, commands.Cog):
         header = ""
         if player.current:
             header = f"**Now playing**\n{format_numbered(queue.cursor + 1, player.current)}\n\n"
+        summary = queue_summary(player)
+        footer = f"\n\n{summary}" if summary else ""
 
         def page(title: str, start: int, end: int) -> str:
             lines = [
                 format_numbered(index + 1, queue.tracks[index])
                 for index in range(start, end)
             ]
-            # The header repeats on every page so a page reads on its own.
-            return f"{header}{title}\n" + "\n".join(lines)
+            # The header and footer repeat on every page so a page reads on its own.
+            return f"{header}{title}\n" + "\n".join(lines) + footer
 
         # Split at the current track, so the page opened on is what's playing and
         # what follows it. Played pages count back from it, so the one before
@@ -973,7 +1008,7 @@ class Music(SessionMixin, commands.Cog):
         first = queue.cursor + 1
         left = len(queue.tracks) - first
         if not left:
-            pages.append(f"{header}**Up next**\nThe queue is empty.")
+            pages.append(f"{header}**Up next**\nThe queue is empty.{footer}")
         for start in range(first, len(queue.tracks), MUSIC_QUEUE_PAGE_SIZE):
             end = min(start + MUSIC_QUEUE_PAGE_SIZE, len(queue.tracks))
             pages.append(page(f"**Up next** ({left} left)", start, end))

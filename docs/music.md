@@ -209,6 +209,13 @@ tracks and count back from the current track, so only the very first page can
 run short. Now playing repeats at the top of every page, carrying its number, so
 the numbers read in sequence across the split.
 
+Every page ends with the estimated time left and the loop mode, when one is on.
+The time is one pass from the current position to the end, leaving out lost
+tracks. It is an estimate because a pending track's length comes from its link's
+metadata, and the source found for it can differ slightly. Live streams and
+tracks whose metadata carried no length can't be summed, so they're counted
+separately after the time.
+
 ## Second player
 
 Discord gives a bot account one voice connection per server, so one bot plays in

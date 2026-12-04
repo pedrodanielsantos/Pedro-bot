@@ -776,6 +776,42 @@ def track_queue(player: wavelink.Player) -> TrackQueue:
     return queue
 
 
+@dataclass(frozen=True)
+class TimeLeft:
+    milliseconds: int
+    streams: int  # live streams, which have no end to count to
+    unknown: int  # tracks whose metadata carried no length
+
+
+def queue_time_left(player: wavelink.Player) -> TimeLeft:
+    """The playback left before the queue runs out, as one pass through it.
+
+    An estimate: a pending track's length comes from its link's metadata, and
+    the source found for it can run a little longer or shorter. Streams and
+    tracks of unknown length are counted apart rather than summed. Lost tracks
+    are passed over by playback, so they're left out.
+    """
+    milliseconds = streams = unknown = 0
+
+    def count(track, length: int):
+        nonlocal milliseconds, streams, unknown
+        if track.is_stream:
+            streams += 1
+        elif not track.length:
+            unknown += 1
+        else:
+            milliseconds += length
+
+    if player.current is not None:
+        # Clamped, since position is extrapolated between node updates.
+        count(player.current, max(0, player.current.length - player.position))
+    for track in track_queue(player).upcoming:
+        if not (isinstance(track, PendingTrack) and track.lost):
+            count(track, track.length)
+
+    return TimeLeft(milliseconds, streams, unknown)
+
+
 def _next_to_resolve(queue: TrackQueue) -> PendingTrack | None:
     """The first pending track short of MUSIC_PREFETCH playable ones past the cursor."""
     ready = 0
