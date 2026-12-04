@@ -113,7 +113,7 @@ def queue_summary(player: wavelink.Player) -> str | None:
     if loop:
         parts.append(loop)
 
-    return f"-# {' - '.join(parts)}" if parts else None
+    return f"-# {' • '.join(parts)}" if parts else None
 
 
 class Music(SessionMixin, commands.Cog):
@@ -967,9 +967,9 @@ class Music(SessionMixin, commands.Cog):
             embed.set_thumbnail(url=track.artwork)
 
         queue = track_queue(player)
-        footer = f"Track {queue.cursor + 1} of {len(queue.tracks)} - Volume {player.volume}%"
+        footer = f"Track {queue.cursor + 1} of {len(queue.tracks)} • Volume {player.volume}%"
         if player.paused:
-            footer += " - paused"
+            footer += " • Paused"
         embed.set_footer(text=footer)
 
         await interaction.followup.send(embed=embed)
