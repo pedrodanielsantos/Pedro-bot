@@ -328,8 +328,8 @@ def create_app(supervisor, web_state):
             context={**_bot_control_context(False), "oob": True},
         )
 
-    @app.post("/bot/reload", response_class=HTMLResponse)
-    async def bot_reload(request: Request):
+    @app.post("/bot/restart", response_class=HTMLResponse)
+    async def bot_restart(request: Request):
         await supervisor.restart()
         web_state.bot_was_ready = False
         web_state.started_deadline = None
