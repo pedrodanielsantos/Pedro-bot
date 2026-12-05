@@ -945,12 +945,31 @@ class Music(SessionMixin, commands.Cog):
         player = require_player(interaction)
         await require_dj(interaction, player)
 
-        track_queue(player).mode = LOOP_MODES[mode.value]
+        queue = track_queue(player)
+        # Read before the mode changes, since queue loop would wrap it. Nothing
+        # playing alone isn't enough: a failed track's stand-in search leaves
+        # current empty mid-queue too.
+        finished = player.current is None and queue.next_index() is None
+        queue.mode = LOOP_MODES[mode.value]
+        description = f"Loop mode set to **{mode.name}**."
+
+        # A queue that already ran out has no track end left to wrap it, so
+        # queue loop starts it again here.
+        restart = None
+        if finished and queue.mode is wavelink.QueueMode.loop_all:
+            restart = queue.next_index()
+            if restart is not None:
+                description += f" Starting again from track {restart + 1}."
+
         await self._reply(
             interaction,
-            await guild_embed(interaction.guild_id, f"Loop mode set to **{mode.name}**."),
+            await guild_embed(interaction.guild_id, description),
             await self._elsewhere(interaction), player,
         )
+
+        # Last, since it can search, and the reply shouldn't wait on it.
+        if restart is not None:
+            await play_next(player)
 
     @app_commands.command(name="nowplaying", description="Show the track currently playing")
     async def nowplaying(self, interaction: discord.Interaction):

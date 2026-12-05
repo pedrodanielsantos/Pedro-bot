@@ -368,7 +368,9 @@ search, the failed track stays as a lost row and the stand-in plays next instead
 
 Track loop mode replays the cursor's track when it ends as `finished`. A `/skip`
 ends it as `stopped`, which moves on. Queue loop mode wraps the cursor once
-nothing playable is left after it.
+nothing playable is left after it. Turned on after the queue has already ended,
+it starts the queue again at once rather than waiting for a track end that won't
+come.
 
 ## Announcements
 
