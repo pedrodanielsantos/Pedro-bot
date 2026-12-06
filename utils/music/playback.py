@@ -24,6 +24,7 @@ from config.constants import (
     MUSIC_VERSION_MARKERS,
 )
 from db.database import get_music_announce_channel, get_music_dj_role
+from utils.channels import channel_label
 from utils.errors import UserError
 from utils.text import plural
 
@@ -144,14 +145,14 @@ async def music_channel(guild: discord.Guild) -> discord.abc.GuildChannel | None
     return guild.get_channel(channel_id) if channel_id else None
 
 
-def voice_label(bot: discord.Client, player: wavelink.Player) -> str | None:
-    """A line linking the player's voice channel while the guild has two
-    players, to tell their messages apart. None with one, where there is nothing
-    to confuse. For an embed's description: a title or footer shows a mention as
+async def voice_label(bot: discord.Client, player: wavelink.Player) -> str | None:
+    """A line naming the player's voice channel while the guild has two players,
+    to tell their messages apart. None with one, where there is nothing to
+    confuse. For an embed's description: a title or footer shows a mention as
     plain text."""
     if len(guild_players(bot, player.guild)) < 2:
         return None
-    return f"In {player.channel.mention}"
+    return f"In {await channel_label(player.channel)}"
 
 
 async def announce_channel(bot: discord.Client, player: wavelink.Player) -> discord.abc.Messageable | None:

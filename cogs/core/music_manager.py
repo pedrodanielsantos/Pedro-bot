@@ -15,6 +15,7 @@ from config.constants import (
     MUSIC_VOICE_RESUME_DELAY,
 )
 from db.database import get_guild_embed_color
+from utils.channels import channel_label
 from utils.embeds import error_embed
 from utils.music.playback import (
     PendingTrack,
@@ -392,7 +393,7 @@ class MusicManager(commands.Cog):
             original = f"{title} by {author}" if author else title
             description += f"\nOriginal unavailable: {discord.utils.escape_markdown(original)}"
 
-        label = voice_label(self.bot, player)
+        label = await voice_label(self.bot, player)
         if label is not None:
             description += f"\n{label}"
 
@@ -480,7 +481,7 @@ class MusicManager(commands.Cog):
 
         # Wavelink restarts the idle timer on every track end.
         notice = f"The queue has ended. {idle_notice()}"
-        label = voice_label(self.bot, player)
+        label = await voice_label(self.bot, player)
         if label is not None:
             notice += f"\n{label}"
         try:
@@ -620,7 +621,7 @@ class MusicManager(commands.Cog):
         if channel is not None:
             name = discord.utils.escape_markdown(title)
             notice = f"Couldn't find a playable version of **{name}**, skipping."
-            label = voice_label(self.bot, player)
+            label = await voice_label(self.bot, player)
             if label is not None:
                 notice += f"\n{label}"
             embed = error_embed(notice)
@@ -639,7 +640,7 @@ class MusicManager(commands.Cog):
         if channel is not None:
             try:
                 await channel.send(embed=discord.Embed(
-                    description=f"Left {player.channel.mention} after being idle.",
+                    description=f"Left {await channel_label(player.channel)} after being idle.",
                     color=await get_guild_embed_color(channel.guild.id),
                 ))
             except discord.HTTPException:
@@ -663,11 +664,9 @@ class MusicManager(commands.Cog):
 
             target = await announce_channel(self.bot, player)
             if target is not None:
-                # Named, not mentioned: a deleted lobby's mention no longer resolves.
-                name = discord.utils.escape_markdown(player.channel.name)
                 try:
                     await target.send(embed=discord.Embed(
-                        description=f"Left **{name}** since everyone left.",
+                        description=f"Left {await channel_label(player.channel)} since everyone left.",
                         color=await get_guild_embed_color(target.guild.id),
                     ))
                 except discord.HTTPException:

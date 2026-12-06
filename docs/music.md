@@ -282,11 +282,12 @@ The bot posts everything, for the helper's player too. Discord answers a command
 as the application it was sent to, so replies can only come from the bot, and
 announcements follow them rather than switch author partway.
 
-While a server has two players, `voice_label()` adds a line linking the voice
+While a server has two players, `voice_label()` adds a line naming the voice
 channel to what would otherwise not say which one it is about: "Now playing",
 a skipped track's notice, the queue's end, and a reply's copy in the music
 channel. It goes in the embed's description, since a title or footer shows a
-mention as plain text. With one player nothing is labelled.
+mention as plain text. With one player nothing is labelled. The channel is
+written as described in [Channel names](#channel-names).
 
 ## Failed tracks
 
@@ -383,11 +384,20 @@ Five messages are posted without a command asking for them, all from
 | Couldn't find a playable version of X, skipping. | A failed track has no stand-in |
 | The queue has ended. Leaving in 5 minutes unless something is queued. | A track ended and nothing is left to play |
 | Left #channel after being idle. | Nothing has played for `MUSIC_IDLE_TIMEOUT` seconds |
-| Left **channel** since everyone left. | The last human left the player's voice channel |
+| Left #channel since everyone left. | The last human left the player's voice channel |
 
-The last one names the channel instead of mentioning it, since an empty lobby is
-deleted right after. `lobby_manager` calls `leave_empty()` before deleting one,
-so the player announces and leaves first.
+`lobby_manager` calls `leave_empty()` before deleting an empty lobby, so the
+player announces and leaves while the lobby still exists.
+
+### Channel names
+
+Messages that stay in chat history write a voice channel with `channel_label()`
+in [`utils/channels.py`](../utils/channels.py): a mention for a permanent
+channel, the bold name for a lobby. A lobby is deleted once empty, and its
+mention then shows as `#unknown`. Used by both leave announcements, `/stop`'s
+reply, `voice_label()` and the join errors of `/play` and `/insert`, which are
+public when their defer is. Errors sent before any response, like
+`require_player()`'s, are private, so they still mention the channel.
 
 ### Where they go
 

@@ -21,6 +21,7 @@ from config.constants import (
     MUSIC_YOUTUBE_LIMIT,
 )
 from db.database import get_guild_embed_color, get_music_volume
+from utils.channels import channel_label
 from utils.embeds import guild_embed
 from utils.errors import UserError
 from utils.mixins import SessionMixin
@@ -157,15 +158,15 @@ class Music(SessionMixin, commands.Cog):
                 )
             except discord.ClientException as e:
                 logger.error(f"Failed to join voice channel {channel.id}: {e}")
-                raise UserError(f"Could not join {channel.mention}: {e}")
+                raise UserError(f"Could not join {await channel_label(channel)}: {e}")
             break
 
         if player is None:
             if refused is not None:
                 who = "I need" if refused.id == bot.user.id else f"{refused.mention} needs"
-                raise UserError(f"{who} permission to connect and speak in {channel.mention}.")
+                raise UserError(f"{who} permission to connect and speak in {await channel_label(channel)}.")
             if busy:
-                channels = " and ".join(channel.mention for channel in busy)
+                channels = " and ".join([await channel_label(channel) for channel in busy])
                 raise UserError(f"I'm already playing in {channels}.")
             raise UserError("Music is temporarily unavailable, the audio node is offline.")
 
@@ -214,7 +215,7 @@ class Music(SessionMixin, commands.Cog):
             text=f"Requested by {interaction.user.display_name}",
             icon_url=interaction.user.display_avatar.url,
         )
-        label = voice_label(interaction.client, player)
+        label = await voice_label(interaction.client, player)
         if label is not None:
             public.description = f"{public.description}\n{label}" if public.description else label
         try:
@@ -862,7 +863,7 @@ class Music(SessionMixin, commands.Cog):
         await player.disconnect()
         await self._reply(
             interaction,
-            await guild_embed(interaction.guild_id, f"Stopped playback and left {channel.mention}."),
+            await guild_embed(interaction.guild_id, f"Stopped playback and left {await channel_label(channel)}."),
             await self._elsewhere(interaction), player,
         )
         logger.info(f"Left voice channel {channel.id} in guild {interaction.guild_id}.")
