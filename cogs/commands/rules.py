@@ -7,10 +7,10 @@ from discord.ext import commands
 
 from db.database import (
     get_guild_embed_color, rules_get, rule_add, rule_update, rule_delete, rule_move,
-    get_rules_settings, set_rules_footer, set_rules_message, set_rules_color,
+    get_rules_settings, set_rules_footer, set_rules_channel, set_rules_message, set_rules_color,
 )
 from utils.color import parse_hex_color
-from utils.embeds import success_embed
+from utils.embeds import guild_embed, success_embed
 from utils.errors import UserError
 from utils.permissions import require_permission, visibility_gate
 
@@ -25,7 +25,7 @@ PERMISSIONS = {
     "move": "manage_guild",
     "footer": "manage_guild",
     "color": "manage_guild",
-    "post": "manage_guild",
+    "channel": "manage_guild",
 }
 
 # Discord caps a components message at 40 components and 4000 characters of
@@ -125,26 +125,43 @@ class Rule(commands.GroupCog, group_name="rule"):
         await require_permission(interaction, PERMISSIONS[command_name])
 
     async def _refresh_posted(self, guild: discord.Guild) -> Optional[str]:
-        """Edits the posted rules message to match the DB. Returns a note for the reply
-        when there's nothing to edit or the edit failed."""
+        """Brings the rules channel in line with the DB: edits the stored message, or
+        posts a new one when it isn't in the rules channel. Returns a note for the
+        reply, or None when the message was edited in place or there's nothing to post."""
         settings = await get_rules_settings(guild.id)
-        if not settings["message_id"]:
-            return "The rules aren't posted anywhere yet, use `/rule post` to post them."
+        if not settings["channel_id"]:
+            return "There's no rules channel yet, use `/rule channel` to post the rules."
 
+        # Kept stored, like the welcome channel, so /serverconfig shows it as deleted.
         channel = guild.get_channel_or_thread(settings["channel_id"])
         if channel is None:
-            await set_rules_message(guild.id, None, None)
-            return "The posted rules message's channel is gone, use `/rule post` to post them again."
+            return "The rules channel was deleted, use `/rule channel` to set a new one."
+
+        view = await build_rules_view(guild.id)
+        if settings["message_id"]:
+            try:
+                await channel.get_partial_message(settings["message_id"]).edit(view=view)
+                return None
+            except discord.NotFound:
+                await set_rules_message(guild.id, None)
+            except discord.HTTPException as e:
+                logger.warning(f"Couldn't update the rules message in guild {guild.id}: {e}")
+                return f"Couldn't update the rules message, check my permissions in {channel.mention}."
+
+        # A missing message is only replaced while there are rules to show.
+        if not await rules_get(guild.id):
+            return None
 
         try:
-            await channel.get_partial_message(settings["message_id"]).edit(view=await build_rules_view(guild.id))
-        except discord.NotFound:
-            await set_rules_message(guild.id, None, None)
-            return "The posted rules message was deleted, use `/rule post` to post them again."
+            message = await channel.send(view=view)
         except discord.HTTPException as e:
-            logger.warning(f"Couldn't update the rules message in guild {guild.id}: {e}")
-            return f"Couldn't update the posted rules message, check my permissions in {channel.mention}."
-        return None
+            logger.warning(f"Couldn't post the rules message in guild {guild.id}: {e}")
+            return f"Couldn't post the rules message, check my permissions in {channel.mention}."
+        await set_rules_message(guild.id, message.id)
+
+        if settings["message_id"]:
+            return f"The rules message wasn't found in {channel.mention}, so a new one was posted at {message.jump_url}."
+        return f"Rules posted at {message.jump_url}."
 
     async def _reply(self, interaction: discord.Interaction, text: str):
         """Refreshes the posted message, then confirms the change."""
@@ -302,49 +319,52 @@ class Rule(commands.GroupCog, group_name="rule"):
         await set_rules_color(interaction.guild_id, clean_hex)
         await self._reply(interaction, f"Rules color set to `#{clean_hex}`.")
 
-    @app_commands.command(name="post", description="Posts the rules message, which then updates on every rule change")
-    @app_commands.describe(
-        channel="Channel to post in, if not this one",
-        message_id="ID of a rules message I already posted, to reuse it instead of sending a new one",
-    )
-    async def post(
-        self, interaction: discord.Interaction,
-        channel: Optional[discord.TextChannel] = None, message_id: Optional[str] = None,
-    ):
-        await self._check_permission(interaction, "post")
+    @app_commands.command(name="channel", description="Set or disable the channel the rules message is kept in")
+    @app_commands.describe(channel="The channel to post the rules in (leave empty to disable)")
+    async def channel(self, interaction: discord.Interaction, channel: Optional[discord.TextChannel] = None):
+        await self._check_permission(interaction, "channel")
         await interaction.response.defer(ephemeral=True)
 
-        if not await rules_get(interaction.guild_id):
-            raise UserError("There are no rules to post yet, add one with `/rule add`.")
+        settings = await get_rules_settings(interaction.guild_id)
 
-        target = channel or interaction.channel
-        view = await build_rules_view(interaction.guild_id)
+        if channel is None:
+            if not settings["channel_id"]:
+                raise UserError("There's no rules channel set.")
+            await set_rules_channel(interaction.guild_id, None)
+            text = "Rules channel disabled."
+            if settings["message_id"]:
+                text += (
+                    f"\n\n*The rules message stays in <#{settings['channel_id']}> and is no longer updated. "
+                    "Setting that channel again picks it back up.*"
+                )
+            await interaction.followup.send(embed=success_embed(text), ephemeral=True)
+            return
 
-        if message_id is None:
-            try:
-                message = await target.send(view=view)
-            except discord.Forbidden:
-                raise UserError(f"I can't send messages in {target.mention}.")
+        notes = []
+        if channel.id == settings["channel_id"]:
+            text = f"The rules channel is already {channel.mention}."
         else:
-            try:
-                target_id = int(message_id)
-            except ValueError:
-                raise UserError("Invalid Message ID. Please enter a numeric ID.")
-            try:
-                message = await target.fetch_message(target_id)
-            except discord.NotFound:
-                raise UserError(f"That message isn't in {target.mention}. Specify which channel it's in.")
-            if message.author != self.bot.user:
-                raise UserError("I can only reuse my own messages.")
-            await message.edit(content=None, embed=None, view=view)
+            text = f"Rules channel set to {channel.mention}."
+            # Moving away from a set channel starts a new message. With no channel set,
+            # the stored message is kept, so the refresh takes it over if it's in this one.
+            if settings["channel_id"] and settings["message_id"]:
+                await set_rules_message(interaction.guild_id, None)
+                notes.append(f"The rules message in <#{settings['channel_id']}> is no longer updated.")
+            await set_rules_channel(interaction.guild_id, channel.id)
 
-        previous = await get_rules_settings(interaction.guild_id)
-        await set_rules_message(interaction.guild_id, target.id, message.id)
+        refreshed = await self._refresh_posted(interaction.guild)
+        if refreshed:
+            notes.insert(0, refreshed)
+        elif not (await get_rules_settings(interaction.guild_id))["message_id"]:
+            notes.insert(0, "The rules are posted there once one is added with `/rule add`.")
 
-        text = f"Rules posted at {message.jump_url}."
-        if previous["message_id"] and previous["message_id"] != message.id:
-            text += "\n\n*The previous rules message is no longer updated.*"
-        await interaction.followup.send(embed=success_embed(text), ephemeral=True)
+        text += "".join(f"\n\n*{note}*" for note in notes)
+        # Neutral when the channel was already set and the refresh had nothing to report.
+        if channel.id == settings["channel_id"] and not refreshed:
+            embed = await guild_embed(interaction.guild_id, text)
+        else:
+            embed = success_embed(text)
+        await interaction.followup.send(embed=embed, ephemeral=True)
 
 
 async def setup(bot: commands.Bot):

@@ -47,6 +47,7 @@ class ServerConfig(commands.Cog):
             f"**Embed color:** `#{embed_color}`" if embed_color else f"**Embed color:** `#{EMBED_COLOR:06X}` (default)",
             f"**Lobby region:** {lobby_label or f'{AUTOMATIC_LABEL} (default)'}",
             f"**Welcome channel:** {format_channel(guild, settings['welcome_channel_id'])}",
+            f"**Rules channel:** {format_channel(guild, settings['rules_channel_id'])}",
             f"**Commands log:** {format_channel(guild, settings['commands_log_channel_id'])}",
             f"**Moderation log:** {format_channel(guild, settings['moderation_log_channel_id'])}",
             f"**Autoroles:** {format_roles(guild, autoroles)}",
@@ -57,7 +58,7 @@ class ServerConfig(commands.Cog):
 
         color = await get_guild_embed_color(interaction.guild_id)
         embed = discord.Embed(title="Server Config", description="\n".join(lines), color=color)
-        embed.set_footer(text="Change these with /set, /log, /setup, /autorole and /welcome.")
+        embed.set_footer(text="Change these with /set, /log, /setup, /autorole, /welcome and /rule.")
         await interaction.followup.send(embed=embed, ephemeral=True)
 
 async def setup(bot: commands.Bot):

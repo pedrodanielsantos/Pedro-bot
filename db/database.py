@@ -303,6 +303,7 @@ async def get_moderation_log_channel(guild_id: int):
 GUILD_SETTING_FIELDS = (
     "embed_color",
     "welcome_channel_id",
+    "rules_channel_id",
     "commands_log_channel_id",
     "moderation_log_channel_id",
     "lobby_region",
@@ -715,14 +716,25 @@ async def set_rules_footer(guild_id: int, footer: str | None, enabled: bool):
     )
     await db.commit()
 
-async def set_rules_message(guild_id: int, channel_id: int | None, message_id: int | None):
+async def set_rules_channel(guild_id: int, channel_id: int | None):
+    """Leaves the message id as is, so the stored message can be taken over again."""
     await db.execute(
         """
-        INSERT INTO guild_data (guild_id, rules_channel_id, rules_message_id) VALUES (?, ?, ?)
-        ON CONFLICT(guild_id) DO UPDATE SET
-            rules_channel_id=excluded.rules_channel_id, rules_message_id=excluded.rules_message_id
+        INSERT INTO guild_data (guild_id, rules_channel_id) VALUES (?, ?)
+        ON CONFLICT(guild_id) DO UPDATE SET rules_channel_id=excluded.rules_channel_id
         """,
-        (guild_id, channel_id, message_id)
+        (guild_id, channel_id)
+    )
+    await db.commit()
+
+async def set_rules_message(guild_id: int, message_id: int | None):
+    """The message kept up to date in the rules channel."""
+    await db.execute(
+        """
+        INSERT INTO guild_data (guild_id, rules_message_id) VALUES (?, ?)
+        ON CONFLICT(guild_id) DO UPDATE SET rules_message_id=excluded.rules_message_id
+        """,
+        (guild_id, message_id)
     )
     await db.commit()
 
