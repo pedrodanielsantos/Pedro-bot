@@ -37,7 +37,7 @@ without a restart.
 - **GIF generation**: 25 effects (petpet, heart lock, explode, glitch, etc.)
   applied to an avatar, URL, or attachment via the Jeyy API.
 - **Autoroles & welcome messages**: auto-assign roles to new members, greet them
-  in a configurable channel.
+  in a configurable channel with a per-server message template.
 - **Server customization**: per-guild embed colors and server rules.
 - **Fun & utility**: random cat/dog images, magic 8-ball, random choice,
   avatar/user/server info, raw-JSON embed builder.

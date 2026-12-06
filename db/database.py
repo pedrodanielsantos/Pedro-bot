@@ -59,7 +59,8 @@ async def initialize_databases():
             rules_footer_enabled INTEGER NOT NULL DEFAULT 0,
             rules_channel_id INTEGER,
             rules_message_id INTEGER,
-            rules_color TEXT
+            rules_color TEXT,
+            welcome_message TEXT
         )
     """)
 
@@ -103,6 +104,7 @@ async def initialize_databases():
         "rules_channel_id INTEGER",
         "rules_message_id INTEGER",
         "rules_color TEXT",
+        "welcome_message TEXT",
     ):
         try:
             await db.execute(f"ALTER TABLE guild_data ADD COLUMN {column}")
@@ -270,6 +272,22 @@ async def get_welcome_channel(guild_id: int):
         result = await cursor.fetchone()
         return result[0] if result else None
 
+async def set_welcome_message(guild_id: int, template: str | None):
+    """None falls back to the default welcome message."""
+    await db.execute(
+        """
+        INSERT INTO guild_data (guild_id, welcome_message) VALUES (?, ?)
+        ON CONFLICT(guild_id) DO UPDATE SET welcome_message=excluded.welcome_message
+        """,
+        (guild_id, template)
+    )
+    await db.commit()
+
+async def get_welcome_message(guild_id: int) -> str | None:
+    async with db.execute("SELECT welcome_message FROM guild_data WHERE guild_id = ?", (guild_id,)) as cursor:
+        result = await cursor.fetchone()
+        return result[0] if result else None
+
 async def set_commands_log_channel(guild_id: int, channel_id: int | None):
     await db.execute(
         """
@@ -303,6 +321,7 @@ async def get_moderation_log_channel(guild_id: int):
 GUILD_SETTING_FIELDS = (
     "embed_color",
     "welcome_channel_id",
+    "welcome_message",
     "rules_channel_id",
     "commands_log_channel_id",
     "moderation_log_channel_id",

@@ -47,6 +47,7 @@ class ServerConfig(commands.Cog):
             f"**Embed color:** `#{embed_color}`" if embed_color else f"**Embed color:** `#{EMBED_COLOR:06X}` (default)",
             f"**Lobby region:** {lobby_label or f'{AUTOMATIC_LABEL} (default)'}",
             f"**Welcome channel:** {format_channel(guild, settings['welcome_channel_id'])}",
+            f"**Welcome message:** {'Custom' if settings['welcome_message'] else f'{NOT_SET}, uses the default'}",
             f"**Rules channel:** {format_channel(guild, settings['rules_channel_id'])}",
             f"**Commands log:** {format_channel(guild, settings['commands_log_channel_id'])}",
             f"**Moderation log:** {format_channel(guild, settings['moderation_log_channel_id'])}",

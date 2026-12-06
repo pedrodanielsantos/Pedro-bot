@@ -127,6 +127,7 @@
 | `/set musicvolume` | Set or reset the volume new players start at |
 | `/setup lobbies` | Setup temporary voice-chat system with user-created lobbies |
 | `/welcome channel` | Set or disable the welcome message channel |
+| `/welcome message` | Edit or reset the welcome message text |
 | `/welcome test` | Simulate a member joining to test the welcome message |
 
 <!-- COMMANDS:END -->
