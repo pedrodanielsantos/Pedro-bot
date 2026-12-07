@@ -17,7 +17,9 @@ Pedro-bot/
 │   ├── constants.py    # Module-level constants and default values
 │   └── lavalink/       # Tracked application.yml template for the music node
 ├── db/                 # SQLite storage (aiosqlite)
-├── utils/              # Runtime helpers
+├── utils/              # Shared helpers
+│   ├── music/          # Playback and streaming link readers
+│   └── runtime/        # Logging, module reload, vendor pins
 ├── templates/          # Jinja2 templates for the dashboard
 ├── static/             # Served at /static; vendored browser libraries
 └── scripts/            # Dev tooling (README generation, Lavalink install/diagnostics)
