@@ -8,6 +8,7 @@ import os
 import wavelink
 from db.database import get_guild_embed_color, delete_mod_cases, reset_case_counter
 from utils.embeds import error_embed, success_embed
+from utils.mentions import remember_command_ids
 from utils.parsing import parse_number_spec
 from utils.runtime.extensions import reload_shared_modules
 from utils.text import plural
@@ -241,6 +242,8 @@ class DeveloperTools(commands.Cog):
 
         try:
             synced = await self.bot.tree.sync(guild=target)
+            if target is None:
+                remember_command_ids(self.bot, synced)
             embed = success_embed(f"Synced {len(synced)} commands {target_desc}.")
             await ctx.reply(embed=embed)
             logger.info(f"Synced {len(synced)} commands {target_desc}.")

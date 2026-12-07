@@ -10,6 +10,7 @@ from db.database import initialize_databases, close_all_databases
 from utils.runtime.log import quiet_duplicate_loggers, setup_logging
 from utils.runtime.extensions import discover_cog_paths
 from utils.chrono import format_uptime
+from utils.mentions import remember_command_ids
 import asyncio
 import internal_api
 
@@ -88,6 +89,7 @@ async def on_ready():
     if sync_on_startup and not has_synced:
         try:
             synced = await bot.tree.sync()
+            remember_command_ids(bot, synced)
             logger.info(f"Synced {len(synced)} slash commands")
             has_synced = True
         except Exception as e:

@@ -9,6 +9,7 @@ from fastapi import FastAPI, Body
 from fastapi.responses import StreamingResponse
 
 from utils.chrono import format_uptime
+from utils.mentions import remember_command_ids
 from utils.runtime.extensions import discover_cog_paths, reload_shared_modules
 from utils.runtime.log import quiet_uvicorn_logging
 
@@ -213,6 +214,7 @@ def create_internal_app(bot, state):
         count = None
         try:
             synced = await bot.tree.sync()
+            remember_command_ids(bot, synced)
             count = len(synced)
             logger.info(f"Synced {count} slash commands.")
         except Exception as e:

@@ -3,6 +3,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from db.database import get_guild_embed_color, get_guild_lobby_region, get_user_lobby_region
+from utils.mentions import command_mention
+from utils.panel import PanelSection, panel_view
 from utils.regions import AUTOMATIC_LABEL, region_label
 from utils.settings import NOT_SET
 
@@ -25,12 +27,21 @@ class Settings(commands.Cog):
         else:
             region_value = NOT_SET
 
-        lines = [f"**Default lobby region:** {region_value}"]
+        sections = [
+            PanelSection("Lobbies", [
+                f"**Default region:** {region_value}",
+            ], [await command_mention(self.bot, "region")]),
+        ]
 
         color = await get_guild_embed_color(interaction.guild_id)
-        embed = discord.Embed(title="Your Settings", description="\n".join(lines), color=color)
-        embed.set_footer(text="These apply in every server. Change them with /region.")
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        view = panel_view(
+            "Your Settings",
+            "These apply in every server",
+            sections,
+            color,
+            thumbnail_url=interaction.user.display_avatar.url,
+        )
+        await interaction.followup.send(view=view, ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Settings(bot))
