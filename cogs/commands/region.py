@@ -25,9 +25,13 @@ class Region(LobbyMixin, commands.Cog):
 
         # Validated above, so this only translates the automatic sentinel.
         rtc_region = await resolve_region(self.bot, region)
-        await channel.edit(rtc_region=rtc_region, reason=f"Lobby region change by {interaction.user}")
 
-        message = f"Lobby region set to **{label}**."
+        # Discord ignores an edit to the current region, so say so instead of claiming a change.
+        if channel.rtc_region == rtc_region:
+            message = f"Lobby is already on **{label}**."
+        else:
+            await channel.edit(rtc_region=rtc_region, reason=f"Lobby region change by {interaction.user}")
+            message = f"Lobby region set to **{label}**."
         if save_default:
             await set_user_lobby_region(interaction.user.id, region)
             message += "\nSaved as your default for new lobbies."
