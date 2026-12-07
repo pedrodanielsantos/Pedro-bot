@@ -11,29 +11,26 @@ class ServerInfo(commands.Cog):
     async def serverinfo(self, interaction: discord.Interaction):
         """Shows server information."""
         guild = interaction.guild
-        fields = [
-            ("Name", guild.name, True),
-            ("ID", guild.id, True),
-            ("Members", guild.member_count, True),
-            ("Text Channels", len(guild.text_channels), True),
-            ("Voice Channels", len(guild.voice_channels), True),
-            ("Roles", len(guild.roles) - 1, True),
-            ("Created", guild.created_at.strftime('%Y-%m-%d %H:%M:%S'), True),
-            ("Owner", str(guild.owner), True)
+        lines = [
+            f"**ID:** `{guild.id}`",
+            f"**Created:** {guild.created_at.strftime('%Y-%m-%d %H:%M:%S')}",
+            f"**Owner:** <@{guild.owner_id}>",
+            f"**Members:** {guild.member_count}",
         ]
 
+        # Title and list share a Section so the icon sits beside them.
+        texts = [
+            discord.ui.TextDisplay(f"## {discord.utils.escape_markdown(guild.name)}"),
+            discord.ui.TextDisplay("\n".join(lines)),
+        ]
+        if guild.icon:
+            texts = [discord.ui.Section(*texts, accessory=discord.ui.Thumbnail(guild.icon.url))]
+
         color = await get_guild_embed_color(interaction.guild_id)
-
-        embed = discord.Embed(
-            title="Server Info",
-            color=color
-            )
-        embed.set_thumbnail(url=guild.icon.url if guild.icon else None)
-
-        for name, value, inline in fields:
-            embed.add_field(name=name, value=value, inline=inline)
-
-        await interaction.response.send_message(embed=embed)
+        view = discord.ui.LayoutView()
+        view.add_item(discord.ui.Container(*texts, accent_color=color))
+        # The reply is public, so the owner mention must not ping.
+        await interaction.response.send_message(view=view, allowed_mentions=discord.AllowedMentions.none())
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(ServerInfo(bot))
