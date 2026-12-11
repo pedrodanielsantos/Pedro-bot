@@ -8,9 +8,8 @@ from utils.errors import UserError
 # Guild permissions used to gate commands, ordered from least to most privileged.
 PRIVILEGE_ORDER = (
     "moderate_members",
-    "manage_roles",
-    "manage_channels",
-    "manage_guild",
+    "kick_members",
+    "ban_members",
     "administrator",
 )
 
@@ -18,7 +17,6 @@ PRIVILEGE_ORDER = (
 # settings. Anything else is title-cased and already matches.
 PERMISSION_LABELS = {
     "moderate_members": "Timeout Members",
-    "manage_guild": "Manage Server",
 }
 
 
@@ -40,7 +38,8 @@ def visibility_gate(*permissions: str):
     """Hides a command from members who can't use it, in the command picker and
     in /help. Discord only supports this per top-level command, so a group is
     gated by its least privileged subcommand and every command still checks its
-    own permission at runtime. It's a default a server can override.
+    own permission at runtime. A server can narrow it in its Integrations
+    settings, but a role granted access there still fails the runtime check.
 
     Applied to a GroupCog class, or to a standalone command. On a plain Cog the
     class is not a command, so a gate there is silently ignored."""

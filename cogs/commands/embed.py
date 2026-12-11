@@ -12,12 +12,12 @@ MESSAGE_NOT_FOUND = "That message isn't in this channel. Specify which channel i
 NO_CHANNEL_ACCESS = "You don't have access to that channel."
 
 CHANNEL_PERMISSIONS = {
-    "json": ("read_message_history",),
-    "createjson": ("send_messages",),
-    "editjson": ("read_message_history", "send_messages"),
+    "source": ("read_message_history",),
+    "create": ("send_messages",),
+    "edit": ("read_message_history", "send_messages"),
 }
 
-@visibility_gate("manage_guild")
+@visibility_gate("administrator")
 class Embed(commands.GroupCog, group_name="embed"):
     def __init__(self, bot: commands.Bot):
         super().__init__()
@@ -71,12 +71,12 @@ class Embed(commands.GroupCog, group_name="embed"):
         except Exception as e:
             return None, f"Invalid JSON or Embed data: {e}"
 
-    @app_commands.command(name="json", description="Get the JSON source of an embed")
+    @app_commands.command(name="source", description="Get the JSON source of an embed")
     @app_commands.describe(message_id="ID of the message containing the embed", channel="Channel the message is in, if not this one")
-    async def json(self, interaction: discord.Interaction, message_id: str, channel: Optional[discord.TextChannel] = None):
-        await require_permission(interaction, "manage_guild")
+    async def source(self, interaction: discord.Interaction, message_id: str, channel: Optional[discord.TextChannel] = None):
+        await require_permission(interaction, "administrator")
 
-        message = await self._resolve_message(interaction, channel, message_id, "json")
+        message = await self._resolve_message(interaction, channel, message_id, "source")
 
         if not message.embeds:
             raise UserError("The specified message does not contain an embed.")
@@ -91,12 +91,12 @@ class Embed(commands.GroupCog, group_name="embed"):
         )
         await interaction.response.send_message(file=file)
 
-    @app_commands.command(name="createjson", description="Create an embed using raw JSON")
+    @app_commands.command(name="create", description="Create an embed using raw JSON")
     @app_commands.describe(data="JSON data for the embed", channel="Channel to send the embed to, if not this one")
-    async def createjson(self, interaction: discord.Interaction, data: str, channel: Optional[discord.TextChannel] = None):
-        await require_permission(interaction, "manage_guild")
+    async def create(self, interaction: discord.Interaction, data: str, channel: Optional[discord.TextChannel] = None):
+        await require_permission(interaction, "administrator")
 
-        target_channel = self._resolve_channel(interaction, channel, "createjson")
+        target_channel = self._resolve_channel(interaction, channel, "create")
 
         embed, error = self._parse_embed_json(data)
         if error:
@@ -106,12 +106,12 @@ class Embed(commands.GroupCog, group_name="embed"):
         confirm_embed = success_embed(f"Embed sent to {target_channel.mention}.")
         await interaction.response.send_message(embed=confirm_embed, ephemeral=True)
 
-    @app_commands.command(name="editjson", description="Edit an existing embed using raw JSON")
+    @app_commands.command(name="edit", description="Edit an existing embed using raw JSON")
     @app_commands.describe(message_id="ID of the message to edit", data="New JSON data for the embed", channel="Channel the message is in, if not this one")
-    async def editjson(self, interaction: discord.Interaction, message_id: str, data: str, channel: Optional[discord.TextChannel] = None):
-        await require_permission(interaction, "manage_guild")
+    async def edit(self, interaction: discord.Interaction, message_id: str, data: str, channel: Optional[discord.TextChannel] = None):
+        await require_permission(interaction, "administrator")
 
-        message = await self._resolve_message(interaction, channel, message_id, "editjson")
+        message = await self._resolve_message(interaction, channel, message_id, "edit")
 
         if message.author != self.bot.user:
             raise UserError("I can only edit my own messages.")

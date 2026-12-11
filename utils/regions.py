@@ -7,7 +7,7 @@ from discord.ext import commands
 from discord.http import Route
 
 from config.constants import VOICE_REGION_AUTOMATIC
-from db.database import get_guild_lobby_region, get_user_lobby_region
+from db.database import get_guild_lobby_region
 from utils.errors import UserError
 
 logger = logging.getLogger("regions")
@@ -121,11 +121,5 @@ async def resolve_region(bot: commands.Bot, region: str | None) -> str | None:
 
 
 async def guild_region(bot: commands.Bot, guild_id: int) -> str | None:
-    """rtc_region for this guild's lobby channels, set by /set lobbyregion."""
+    """rtc_region for this guild's lobby channels, set by /config lobbies region."""
     return await resolve_region(bot, await get_guild_lobby_region(guild_id))
-
-
-async def default_region_for(bot: commands.Bot, guild_id: int, user_id: int) -> str | None:
-    """rtc_region for a lobby this user is creating: their own default, else the guild's."""
-    region = await get_user_lobby_region(user_id) or await get_guild_lobby_region(guild_id)
-    return await resolve_region(bot, region)

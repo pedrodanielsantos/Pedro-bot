@@ -11,8 +11,8 @@ Pedro-bot/
 ├── docs/               # This documentation
 ├── logs/               # Daily console log, the Console page's source
 ├── cogs/
-│   ├── commands/       # Slash commands
-│   └── core/           # Error handling, dev tools, music node, shared mixins
+│   ├── commands/       # Slash commands, with any background work they start
+│   └── core/           # Event listeners and background work no command starts
 ├── config/
 │   ├── constants.py    # Module-level constants and default values
 │   └── lavalink/       # Tracked application.yml template for the music node
@@ -28,6 +28,27 @@ Pedro-bot/
 Features are self-contained cogs, auto-discovered from `cogs/`. Adding a file
 there is enough to register it; the dashboard's Cog Manager can load, unload and
 reload each one without restarting the bot.
+
+## Command conventions
+
+- **Server configuration** lives under one `/config` group, Administrator only:
+  `/config <feature> <setting>`, e.g. `/config music volume`. A setting that
+  applies across features sits directly under it (`/config color`). Each
+  feature's subgroup is named like its section in `/config view`, the only
+  command that reads settings back.
+- **Settings are named after what they set** (`channel`, `volume`), with no
+  verbs or feature prefixes. Leaving the option empty resets or disables it.
+- **Everything else is an action.** Everyday member commands stay top-level
+  (`/play`, `/region`); a feature with several actions gets its own group
+  (`/reminder`, `/moderation`).
+- **Permissions match Discord's own** for the action: `/moderation ban` needs
+  Ban Members. Discord can only hide a whole top-level command, so a group is
+  shown at its least privileged subcommand (`visibility_gate`) and each command
+  also checks its own permission when it runs (`require_permission`).
+- **`cogs/core/`** holds listeners and loops that no command starts, named
+  `<subject>_<role>` (`lobby_manager`) or after the event (`member_join`).
+  Background work a command starts stays in that command's cog.
+- **Cog classes** are the CamelCase form of their filename.
 
 ## Maintaining the docs
 

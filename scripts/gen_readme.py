@@ -90,6 +90,41 @@ def _group_name(cls: ast.ClassDef) -> str | None:
     return None
 
 
+def _subgroups(cls: ast.ClassDef) -> dict[str, str]:
+    """Class attributes assigned ``app_commands.Group(name=...)``, attribute name -> group name."""
+    found: dict[str, str] = {}
+    for node in cls.body:
+        if not (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)):
+            continue
+        func = node.value.func
+        if not (
+            isinstance(func, ast.Attribute)
+            and func.attr == "Group"
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "app_commands"
+        ):
+            continue
+        name = _decorator_kwargs(node.value).get("name")
+        if not name:
+            continue
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                found[target.id] = name
+    return found
+
+
+def _subgroup_of(dec: ast.expr, subgroups: dict[str, str]) -> str | None:
+    """The subgroup name for ``@<subgroup>.command(...)``, else None."""
+    if (
+        isinstance(dec, ast.Call)
+        and isinstance(dec.func, ast.Attribute)
+        and dec.func.attr == "command"
+        and isinstance(dec.func.value, ast.Name)
+    ):
+        return subgroups.get(dec.func.value.id)
+    return None
+
+
 def _module_level_list(tree: ast.Module, name: str) -> list | None:
     """Pull a top-level ``NAME = [...]`` list-of-literals assignment out of a module."""
     for node in tree.body:
@@ -163,17 +198,19 @@ def collect_commands() -> list[tuple[str, str]]:
             if not isinstance(cls, ast.ClassDef):
                 continue
             group = _group_name(cls)
+            subgroups = _subgroups(cls)
             for item in cls.body:
                 if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     continue
                 for dec in item.decorator_list:
-                    if not _is_slash_decorator(dec):
+                    subgroup = _subgroup_of(dec, subgroups)
+                    if subgroup is None and not _is_slash_decorator(dec):
                         continue
                     kwargs = _decorator_kwargs(dec)
                     name = kwargs.get("name")
                     if not name:
                         continue
-                    qualified = f"{group} {name}" if group else name
+                    qualified = " ".join(part for part in (group, subgroup, name) if part)
                     desc = kwargs.get("description") or DEFAULT_DESCRIPTION
                     commands.append((qualified, desc))
                     break

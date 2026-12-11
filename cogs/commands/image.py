@@ -63,12 +63,12 @@ def _make_simple_effect(name: str, endpoint: str, filename: str, description: st
         await self._fetch_jeyy(interaction, endpoint, {"image_url": image_url}, filename)
 
     callback.__name__ = name
-    callback.__qualname__ = f"image.{name}"
+    callback.__qualname__ = f"Image.{name}"
     command = app_commands.command(name=name, description=description)(callback)
     return app_commands.describe(**COMMON_IMAGE_DESCRIBE)(command)
 
 
-class image(SessionMixin, commands.GroupCog, group_name="image"):
+class Image(SessionMixin, commands.GroupCog, group_name="image"):
     def __init__(self, bot: commands.Bot):
         super().__init__()
         self.bot = bot
@@ -270,4 +270,4 @@ class image(SessionMixin, commands.GroupCog, group_name="image"):
 
 
 async def setup(bot: commands.Bot):
-    await bot.add_cog(image(bot))
+    await bot.add_cog(Image(bot))

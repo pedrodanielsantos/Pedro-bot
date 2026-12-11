@@ -4,7 +4,7 @@ import logging
 
 from db.database import lobby_add, lobby_delete, lobbies_all, lobby_is_tracked
 from config.constants import NEW_LOBBY_TRIGGER, LOBBY_NAME, LOBBY_EMOJI, VOICE_VQM
-from utils.regions import default_region_for
+from utils.regions import guild_region
 
 logger = logging.getLogger("lobbies")
 
@@ -85,7 +85,7 @@ class LobbyManager(commands.Cog):
                 position=max((c.position for c in cat.voice_channels), default=-1) + 1,
                 bitrate=self._max_bitrate(cat.guild),
                 video_quality_mode=discord.VideoQualityMode(VOICE_VQM),
-                rtc_region=await default_region_for(self.bot, member.guild.id, member.id),
+                rtc_region=await guild_region(self.bot, member.guild.id),
             )
         except discord.HTTPException as e:
             # The user is left in the trigger channel with no feedback either way,

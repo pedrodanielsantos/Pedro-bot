@@ -10,7 +10,7 @@ VOICE_VQM     = 2              # int value for discord.VideoQualityMode.full
 VOICE_NAME_MAX_LENGTH = 100    # 100 is the maximum discord will display (tested)
 
 # Sentinel for "let Discord pick", stored as text since rtc_region=None can't be saved.
-# Regions are configured per guild with /set lobbyregion; every other id comes from
+# Regions are configured per guild with /config lobbies region; every other id comes from
 # Discord's live list (utils/regions.py).
 VOICE_REGION_AUTOMATIC = "automatic"
 
@@ -20,7 +20,7 @@ SUCCESS_COLOR = 0x77b255
 ERROR_COLOR = 0xdd2e44
 
 # Music settings
-MUSIC_DEFAULT_VOLUME = 60      # percent, overridable per guild with /set musicvolume
+MUSIC_DEFAULT_VOLUME = 60      # percent, overridable per guild with /config music volume
 MUSIC_MAX_VOLUME = 150         # above this the Opus encoder clips audibly
 MUSIC_IDLE_TIMEOUT = 300       # seconds with nothing playing before the bot disconnects
 MUSIC_VOICE_RESUME_DELAY = 6   # seconds to wait out a voice drop, over Lavalink's 5s playerUpdateInterval

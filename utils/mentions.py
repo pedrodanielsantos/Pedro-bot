@@ -20,3 +20,8 @@ async def command_mention(bot: discord.Client, qualified_name: str) -> str:
     # Subcommands are mentioned with their root command's id.
     root_id = bot.command_ids.get(qualified_name.split(" ", 1)[0])
     return f"</{qualified_name}:{root_id}>" if root_id else f"/{qualified_name}"
+
+
+async def command_mentions(bot: discord.Client, *qualified_names: str) -> list[str]:
+    """command_mention() for each name, in order."""
+    return [await command_mention(bot, name) for name in qualified_names]

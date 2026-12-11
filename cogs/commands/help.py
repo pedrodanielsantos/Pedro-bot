@@ -34,7 +34,6 @@ COMMAND_CATEGORIES = {
     "choice": "Fun",
 
     "help": "Utility",
-    "settings": "Utility",
     "rules": "Utility",
     "avatar": "Utility",
     "userinfo": "Utility",
@@ -45,15 +44,9 @@ COMMAND_CATEGORIES = {
 
     "image": "Image",
 
-    "set": "Administration",
-    "serverconfig": "Administration",
+    "config": "Administration",
     "embed": "Administration",
-    "autorole": "Administration",
-    "setup": "Administration",
-    "welcome": "Administration",
-    "log": "Administration",
     "moderation": "Administration",
-    "rule": "Administration",
 }
 
 # Render order; categories not listed here (including DEFAULT_CATEGORY) are appended after.
@@ -78,7 +71,7 @@ CATEGORY_DESCRIPTIONS = {
     DEFAULT_CATEGORY: "Uncategorized commands",
 }
 
-class HelpCog(commands.Cog):
+class Help(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
@@ -160,4 +153,4 @@ class HelpCog(commands.Cog):
         return pages, targets, color
 
 async def setup(bot: commands.Bot):
-    await bot.add_cog(HelpCog(bot))
+    await bot.add_cog(Help(bot))

@@ -56,7 +56,6 @@
 | `/reminder when` | Show one of your reminders |
 | `/rules` | Displays the server rules |
 | `/serverinfo` | Displays server statistics |
-| `/settings` | View your personal settings |
 | `/stats` | Shows technical information about the bot |
 | `/timestamp at` | Generate a timestamp tag for a specific date and time |
 | `/timestamp in` | Generate a timestamp tag relative to now |
@@ -96,14 +95,30 @@
 
 | Command | Description |
 | --- | --- |
-| `/autorole add` | Adds a role to be automatically given to new members |
-| `/autorole list` | Lists all currently configured autoroles |
-| `/autorole remove` | Removes a role from the autorole list |
-| `/embed createjson` | Create an embed using raw JSON |
-| `/embed editjson` | Edit an existing embed using raw JSON |
-| `/embed json` | Get the JSON source of an embed |
-| `/log commands` | Setup or disable the log channel for every command used |
-| `/log moderation` | Setup or disable the moderation log channel |
+| `/config autoroles add` | Add a role new members are given automatically |
+| `/config autoroles remove` | Stop giving new members a role |
+| `/config color` | Set or reset the server's embed color |
+| `/config lobbies region` | Set or reset the voice region new lobbies are created in |
+| `/config lobbies setup` | Set up temporary voice lobbies in a category |
+| `/config logs commands` | Set or disable the log channel for every command used |
+| `/config logs moderation` | Set or disable the moderation log channel |
+| `/config music channel` | Set or reset the channel music announcements are posted in |
+| `/config music djrole` | Set or reset the role required to control music playback |
+| `/config music volume` | Set or reset the volume new players start at |
+| `/config rules add` | Add a server rule |
+| `/config rules channel` | Set or disable the channel the rules message is kept in |
+| `/config rules color` | Set or reset the rules message color |
+| `/config rules delete` | Delete a server rule |
+| `/config rules edit` | Edit a server rule's title, description, or both |
+| `/config rules footer` | Set the rules footer text, or turn it on or off |
+| `/config rules move` | Move a server rule to another position |
+| `/config view` | View the server's current bot settings |
+| `/config welcome channel` | Set or disable the welcome message channel |
+| `/config welcome message` | Edit or reset the welcome message text |
+| `/config welcome test` | Simulate a member joining to test the welcome message |
+| `/embed create` | Create an embed using raw JSON |
+| `/embed edit` | Edit an existing embed using raw JSON |
+| `/embed source` | Get the JSON source of an embed |
 | `/moderation ban` | Bans a user from the server |
 | `/moderation clearwarnings` | Clears every warning for a member |
 | `/moderation kick` | Kicks a member from the server |
@@ -112,23 +127,6 @@
 | `/moderation unban` | Unbans a user from the server |
 | `/moderation warn` | Warns a member |
 | `/moderation warnings` | Lists warnings for a member, or every member currently in the server |
-| `/rule add` | Adds a server rule |
-| `/rule channel` | Set or disable the channel the rules message is kept in |
-| `/rule color` | Set or reset the rules message color |
-| `/rule delete` | Deletes a server rule |
-| `/rule edit` | Edits a server rule's title, description, or both |
-| `/rule footer` | Sets the rules footer text, or turns it on or off |
-| `/rule move` | Moves a server rule to another position |
-| `/serverconfig` | View the server's current bot settings |
-| `/set djrole` | Set or reset the role required to control music playback |
-| `/set embedcolor` | Set or reset the server's embed color |
-| `/set lobbyregion` | Set or reset the voice region new lobbies are created in |
-| `/set musicchannel` | Set or reset the channel music announcements are posted in |
-| `/set musicvolume` | Set or reset the volume new players start at |
-| `/setup lobbies` | Setup temporary voice-chat system with user-created lobbies |
-| `/welcome channel` | Set or disable the welcome message channel |
-| `/welcome message` | Edit or reset the welcome message text |
-| `/welcome test` | Simulate a member joining to test the welcome message |
 
 <!-- COMMANDS:END -->
 

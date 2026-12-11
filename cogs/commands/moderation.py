@@ -25,9 +25,9 @@ logger = logging.getLogger("moderation")
 # Required guild permission for each subcommand. Change the value here to
 # regate a command, no other code needs to change.
 PERMISSIONS = {
-    "ban": "administrator",
-    "unban": "administrator",
-    "kick": "administrator",
+    "ban": "ban_members",
+    "unban": "ban_members",
+    "kick": "kick_members",
     "timeout": "moderate_members",
     "removetimeout": "moderate_members",
     "warn": "moderate_members",

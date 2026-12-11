@@ -404,7 +404,7 @@ public when their defer is. Errors sent before any response, like
 `announce_channel()` in [`utils/music/playback.py`](../utils/music/playback.py)
 picks the channel each time one is sent:
 
-1. The guild's music channel, set with `/set musicchannel`.
+1. The guild's music channel, set with `/config music channel`.
 2. Otherwise `player.home`, the channel `/play` or `/insert` last ran in. Both
    set it before searching, so a `/play` that finds nothing still moves it, but
    an `/insert` refused by the DJ role doesn't. No other command touches it, and
@@ -412,7 +412,7 @@ picks the channel each time one is sent:
 
 Being read per message, a music channel set, changed or reset mid-session
 applies from the next announcement. One deleted since it was set falls back to
-`player.home`, and `/serverconfig` shows it as deleted.
+`player.home`, and `/config view` shows it as deleted.
 
 ### Now playing
 
@@ -454,8 +454,8 @@ sends itself has none of the "used /command" header Discord puts on a reply.
 Music replies and announcements use the server's embed color, through
 `guild_embed()` in [`utils/embeds.py`](../utils/embeds.py) for plain replies.
 None use `success_embed`'s green, so in a channel full of them only errors
-stand out, in red. `/set djrole`, `/set musicvolume` and `/set musicchannel` are
-server configuration, so they keep success green like `/set lobbyregion`.
+stand out, in red. `/config music djrole`, `volume` and `channel` are server
+configuration, so they keep success green like the rest of `/config`.
 
 Whether a reply is ephemeral is fixed by the first response, so `/play` and
 `/insert` read the setting before deferring. Errors after that defer follow it.
