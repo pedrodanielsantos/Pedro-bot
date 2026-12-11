@@ -52,6 +52,10 @@ without a restart.
   (load/unload/reload), slash command sync, live console. Served by the
   supervisor rather than the bot, so it stays up even if the bot crashes.
 
+![The web dashboard, with the bot online](docs/assets/dashboard.png)
+
+More on the dashboard and its live console in [Dashboard](docs/dashboard.md).
+
 ## Quick start
 
 ```bash

@@ -22,7 +22,7 @@ Pedro-bot/
 │   └── runtime/        # Logging, module reload, vendor pins
 ├── templates/          # Jinja2 templates for the dashboard
 ├── static/             # Served at /static; vendored browser libraries
-└── scripts/            # Dev tooling (README generation, Lavalink install/diagnostics)
+└── scripts/            # Dev tooling (README and screenshot generation, Lavalink install/diagnostics)
 ```
 
 Features are self-contained cogs, auto-discovered from `cogs/`. Adding a file
@@ -75,6 +75,23 @@ separate "docs" commits.
 >
 > Without this, commits still work, but the command table won't auto-update
 > until `py -3.13 scripts/gen_readme.py` is run manually.
+
+The screenshots in [Dashboard](dashboard.md) are generated too. Rerun this
+after changing the dashboard's templates or styles:
+
+```bash
+py -3.13 scripts/gen_screenshots.py
+```
+
+It serves the real dashboard against stand-in bot data and a sample log, so it
+needs no running bot and the images carry nothing from real guilds or logs.
+An image is only rewritten when it changed. It needs Playwright, once per
+machine:
+
+```bash
+py -3.13 -m pip install playwright
+py -3.13 -m playwright install chromium
+```
 
 ## Vendored browser libraries
 

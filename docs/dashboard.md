@@ -5,6 +5,8 @@ bot. Shows real-time status, latency, uptime, and guild count, with
 **Start/Stop/Reload** control over the bot process, a **Cog Manager**, and a
 **Sync** button for slash commands.
 
+![The dashboard, with the bot online](assets/dashboard.png)
+
 Because the supervisor hosts it and the bot runs as a separate child process,
 the dashboard stays up when the bot crashes or is stopped, which is what gives
 you a Start button to bring it back.
@@ -24,6 +26,8 @@ supervised process's stdout/stderr (not just logged output), rendered client-sid
 from the log files below so it stays visible across a bot crash or restart. Lavalink's
 own Spring Boot lines are restated in the bot's log format on the way through, so
 both processes read as one log.
+
+![The Console page following a startup](assets/console.png)
 
 Scrolling to the top loads older history, back through earlier days, with a
 separator at each day boundary. While following the live tail the page keeps the
