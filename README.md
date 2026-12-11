@@ -28,33 +28,21 @@ without a restart.
 
 ## Features
 
-- **Temporary voice lobbies**: joining a trigger channel spins up a voice channel
-  the member can rename, resize and move to another voice region, cleaned up
-  automatically when empty. New lobbies start in a per-server default region.
-- **Music**: queue-based playback from YouTube, YouTube Music, SoundCloud and
-  Bandcamp through a self-hosted Lavalink node, with Spotify and Tidal links
-  matched to a YouTube or SoundCloud stream, plus opt-in search suggestions,
-  seeking, looping and an optional DJ role.
-- **GIF generation**: 25 effects (petpet, heart lock, explode, glitch, etc.)
-  applied to an avatar, URL, or attachment via the Jeyy API.
-- **Autoroles & welcome messages**: auto-assign roles to new members, greet them
-  in a configurable channel with a per-server message template.
-- **Server configuration**: every per-server setting (embed color, lobbies,
-  music, welcome, rules, autoroles, logs) lives under one Administrator-only
-  `/config` group, with `/config view` showing them all in one panel.
-- **Moderation**: ban, kick, timeout and warn, each recorded as a numbered case
-  in a configurable moderation log channel.
-- **Fun & utility**: random cat/dog images, magic 8-ball, random choice,
-  reminders, timestamp tags, avatar/user/server info, raw-JSON embed builder.
-- **Command logging**: logs every slash command used, with invoking user,
-  options, and channel, to a configurable channel.
-- **Web dashboard**: status, latency, uptime, guild list, cog manager
-  (load/unload/reload), slash command sync, live console. Served by the
-  supervisor rather than the bot, so it stays up even if the bot crashes.
+- **Voice lobbies**: joining a trigger channel creates a voice channel you can
+  rename and resize, deleted once empty.
+- **Music**: queued playback from YouTube, SoundCloud and Bandcamp via Lavalink,
+  with Spotify and Tidal links matched to a playable source.
+- **GIFs**: 25 effects (petpet, explode, glitch, etc.) on an avatar, URL or
+  attachment, via the Jeyy API.
+- **Welcome**: autoroles for new members and a welcome message in a set channel.
+- **Moderation**: ban, kick, timeout and warn, each logged as a numbered case.
+- **Configuration**: every server setting under one Administrator-only `/config` group.
+- **Command logging**: every slash command, with its user and options, posted to a
+  log channel.
+- **Fun & utility**: cat and dog pictures, 8-ball, reminders, user and server info.
+- **Dashboard**: bot status, cog manager and live console, still up if the bot crashes.
 
 ![The web dashboard, with the bot online](docs/assets/dashboard.png)
-
-More on the dashboard and its live console in [Dashboard](docs/dashboard.md).
 
 ## Quick start
 
@@ -71,13 +59,13 @@ in `.env`, and a JDK 17+ for music. Full walkthrough in [Setup](docs/setup.md).
 
 ## Documentation
 
-| Doc | Contents |
+| Page | Contents |
 | --- | --- |
 | [Setup](docs/setup.md) | Prerequisites, installation, `.env` reference, permissions and intents, running |
-| [Commands](docs/commands.md) | Every slash command, plus the owner-only developer tools |
-| [Music](docs/music.md) | Lavalink architecture, node setup, YouTube extraction, Spotify links |
-| [Dashboard](docs/dashboard.md) | Dashboard pages, live console, internal API |
-| [Development](docs/development.md) | Project structure, doc generation, git hooks |
+| [Commands](docs/commands.md) | Every slash command, plus the owner-only developer commands |
+| [Music](docs/music.md) | Lavalink architecture, node setup, YouTube extraction, Spotify and Tidal links |
+| [Dashboard](docs/dashboard.md) | Dashboard pages, live console, log files, internal API |
+| [Development](docs/development.md) | Project structure, command conventions, doc generation, git hooks, vendored libraries |
 
 ## License
 
