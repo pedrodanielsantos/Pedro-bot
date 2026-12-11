@@ -55,8 +55,7 @@ def _format_roles(guild: discord.Guild, role_ids: list[int]) -> str:
 
 def _view_section(heading: str, lines: list[str], hints: list[str]) -> discord.ui.TextDisplay:
     """One /config view section, ending with the commands that change it as subtext."""
-    # Empty line keeps the hints from crowding the last line.
-    return discord.ui.TextDisplay("\n".join([f"### {heading}", *lines, "", f"-# {' · '.join(hints)}"]))
+    return discord.ui.TextDisplay("\n".join([f"### {heading}", *lines, f"-# {' · '.join(hints)}"]))
 
 
 def _resolve_rule(value: str, rules: list[dict]) -> int:
