@@ -6,15 +6,20 @@
     <title>{{ bot_name or "Bot" }} {% block title %}Dashboard{% endblock %}</title>
     {# Per page, so a tab is identifiable by its mark alone. The gear is the default. #}
     <link rel="icon" href="{% block favicon %}/static/favicon-gear.svg{% endblock %}">
+    {# Fetched with the HTML, not after layout, so the first paint can use them.
+       crossorigin is required for fonts, or the preload is fetched twice. #}
+    <link rel="preload" href="/static/fonts/RobotoMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/fonts/RobotoMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         /* Served from static/fonts/, for the same reasons as static/vendor/: the
            dashboard works with no internet, and an upstream release cannot change
-           what renders without a commit. */
+           what renders without a commit. block, not swap: swap paints the
+           fallback first, which flashes on every reload. */
         @font-face {
             font-family: 'Roboto Mono';
             font-style: normal;
             font-weight: 400;
-            font-display: swap;
+            font-display: block;
             src: url('/static/fonts/RobotoMono-Regular.woff2') format('woff2');
         }
 
@@ -23,7 +28,7 @@
             font-family: 'Roboto Mono';
             font-style: normal;
             font-weight: 700;
-            font-display: swap;
+            font-display: block;
             src: url('/static/fonts/RobotoMono-Bold.woff2') format('woff2');
         }
 
