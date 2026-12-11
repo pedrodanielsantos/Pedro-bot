@@ -29,7 +29,8 @@ without a restart.
 ## Features
 
 - **Temporary voice lobbies**: joining a trigger channel spins up a voice channel
-  the member can rename and resize, cleaned up automatically when empty.
+  the member can rename, resize and move to another voice region, cleaned up
+  automatically when empty. New lobbies start in a per-server default region.
 - **Music**: queue-based playback from YouTube, YouTube Music, SoundCloud and
   Bandcamp through a self-hosted Lavalink node, with Spotify and Tidal links
   matched to a YouTube or SoundCloud stream, plus opt-in search suggestions,
@@ -38,9 +39,13 @@ without a restart.
   applied to an avatar, URL, or attachment via the Jeyy API.
 - **Autoroles & welcome messages**: auto-assign roles to new members, greet them
   in a configurable channel with a per-server message template.
-- **Server customization**: per-guild embed colors and server rules.
+- **Server configuration**: every per-server setting (embed color, lobbies,
+  music, welcome, rules, autoroles, logs) lives under one Administrator-only
+  `/config` group, with `/config view` showing them all in one panel.
+- **Moderation**: ban, kick, timeout and warn, each recorded as a numbered case
+  in a configurable moderation log channel.
 - **Fun & utility**: random cat/dog images, magic 8-ball, random choice,
-  avatar/user/server info, raw-JSON embed builder.
+  reminders, timestamp tags, avatar/user/server info, raw-JSON embed builder.
 - **Command logging**: logs every slash command used, with invoking user,
   options, and channel, to a configurable channel.
 - **Web dashboard**: status, latency, uptime, guild list, cog manager
