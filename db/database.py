@@ -194,7 +194,6 @@ async def initialize_databases():
 
 async def close_all_databases():
     """Closes the database connection gracefully."""
-    global db
     if db:
         await db.close()
         logger.info("Database connection closed")

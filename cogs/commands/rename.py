@@ -2,7 +2,6 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 import asyncio
-from typing import Optional
 
 from config.constants import LOBBY_EMOJI, VOICE_NAME_MAX_LENGTH
 from utils.mixins import LobbyMixin
