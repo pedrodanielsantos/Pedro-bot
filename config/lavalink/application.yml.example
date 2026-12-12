@@ -103,7 +103,7 @@ lavalink:
   # Only one copy may be installed. Delete plugins/youtube-plugin-*.jar before
   # starting, or Lavalink loads both and the older one may win.
   plugins:
-    - dependency: "dev.lavalink.youtube:youtube-plugin:e41dd95f8bd134b51e75080fb28cc805fecb431a"
+    - dependency: "dev.lavalink.youtube:youtube-plugin:7e11ffa8e378047f92cf6f61306be769d3bddb80"
       snapshot: true
 
   server:

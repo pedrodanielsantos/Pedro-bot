@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-LAVALINK_VERSION = "4.2.2"
+LAVALINK_VERSION = "4.3.0"
 LAVASRC_VERSION = "4.8.3"
 
 # youtube-plugin is not downloaded here. application.yml declares it as a
