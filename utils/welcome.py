@@ -55,6 +55,28 @@ async def render_message(template: str, member: discord.Member) -> str:
     return text
 
 
+async def build_welcome(member: discord.Member, template: str) -> tuple[discord.Embed, list[discord.File]]:
+    """The welcome embed for member, with their avatar attached as its images.
+    Raises discord.HTTPException if the avatar can't be downloaded."""
+    ext = "gif" if member.display_avatar.is_animated() else "png"
+    author_icon_name = f"author_icon.{ext}"
+    thumbnail_name = f"thumbnail.{ext}"
+
+    author_icon_bytes = await member.display_avatar.with_size(128).read()
+    thumbnail_bytes = await member.display_avatar.with_size(1024).read()
+
+    color = await get_guild_embed_color(member.guild.id)
+    embed = discord.Embed(description=await render_message(template, member), color=color)
+    embed.set_author(name=member.name, icon_url=f"attachment://{author_icon_name}")
+    embed.set_thumbnail(url=f"attachment://{thumbnail_name}")
+
+    files = [
+        discord.File(io.BytesIO(author_icon_bytes), filename=author_icon_name),
+        discord.File(io.BytesIO(thumbnail_bytes), filename=thumbnail_name),
+    ]
+    return embed, files
+
+
 async def send_welcome(member: discord.Member):
     """Posts the welcome message for member, if the guild has a welcome channel."""
     channel_id = await get_welcome_channel(member.guild.id)
@@ -65,33 +87,11 @@ async def send_welcome(member: discord.Member):
     if not channel:
         return
 
-    color = await get_guild_embed_color(member.guild.id)
-
     template = await get_welcome_message(member.guild.id) or DEFAULT_MESSAGE
-    description = await render_message(template, member)
-
-    ext = "gif" if member.display_avatar.is_animated() else "png"
-    author_icon_name = f"author_icon.{ext}"
-    thumbnail_name = f"thumbnail.{ext}"
-
-    embed = discord.Embed(description=description, color=color)
-    embed.set_author(name=member.name, icon_url=f"attachment://{author_icon_name}")
-    embed.set_thumbnail(url=f"attachment://{thumbnail_name}")
-
     try:
-        author_icon_bytes = await member.display_avatar.with_size(128).read()
-        thumbnail_bytes = await member.display_avatar.with_size(1024).read()
-    except discord.HTTPException:
-        return
-
-    files = [
-        discord.File(io.BytesIO(author_icon_bytes), filename=author_icon_name),
-        discord.File(io.BytesIO(thumbnail_bytes), filename=thumbnail_name),
-    ]
-
-    try:
+        embed, files = await build_welcome(member, template)
         await channel.send(embed=embed, files=files)
-    except (discord.Forbidden, discord.HTTPException):
+    except discord.HTTPException:
         pass
 
 
@@ -115,6 +115,8 @@ class WelcomeMessageModal(discord.ui.Modal, title="Welcome message"):
         template = self.message.component.value.strip() or DEFAULT_MESSAGE
         # The default is stored as unset, so /config view keeps reporting it as the default.
         await set_welcome_message(interaction.guild_id, None if template == DEFAULT_MESSAGE else template)
+        # The preview downloads the avatar, which can outlast the response window.
+        await interaction.response.defer(ephemeral=True)
 
         lines = ["Welcome message saved. The preview below uses you as the new member."]
         if "{rules}" in template and await _rules_mention(interaction.guild) is None:
@@ -122,5 +124,9 @@ class WelcomeMessageModal(discord.ui.Modal, title="Welcome message"):
         if not await get_welcome_channel(interaction.guild_id):
             lines += ["", "*Welcome messages are off, turn them on with `/config welcome channel`.*"]
 
-        preview = await guild_embed(interaction.guild_id, await render_message(template, interaction.user))
-        await interaction.response.send_message(embeds=[success_embed("\n".join(lines)), preview], ephemeral=True)
+        try:
+            preview, files = await build_welcome(interaction.user, template)
+        except discord.HTTPException:
+            # Text only, since the attachment:// images would show broken without their files.
+            preview, files = await guild_embed(interaction.guild_id, await render_message(template, interaction.user)), []
+        await interaction.followup.send(embeds=[success_embed("\n".join(lines)), preview], files=files, ephemeral=True)
