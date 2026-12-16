@@ -2,6 +2,7 @@ import logging
 from datetime import timedelta
 from typing import Optional
 
+import aiohttp
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
@@ -17,7 +18,7 @@ from utils.chrono import parse_duration
 from utils.confirm import ConfirmView
 from utils.embeds import send_error, success_embed
 from utils.errors import UserError
-from utils.permissions import require_permission, visibility_gate
+from utils.permissions import require_bot_outranks, require_outranks, require_permission, visibility_gate
 from utils.text import plural
 
 logger = logging.getLogger("moderation")
@@ -36,6 +37,7 @@ PERMISSIONS = {
 }
 
 MAX_TIMEOUT_DURATION = timedelta(days=28)
+MAX_TEMP_BAN_DURATION = timedelta(days=3650)
 
 # Timeout /moderation warn offers, picked by the member's lifetime warning
 # count. Every warning from the third on offers the 7d step.
@@ -95,8 +97,12 @@ class WarnEscalationView(ConfirmView):
         guild = interaction.guild
         escalation_reason = f"Auto: {ordinal(self.count)} warning"
         try:
-            await guild.fetch_member(self.member.id)
-            await self.member.timeout(self.duration, reason=escalation_reason)
+            # Fetched, since roles can change while the prompt is open.
+            member = await guild.fetch_member(self.member.id)
+            require_outranks(interaction, member)
+            await member.timeout(self.duration, reason=escalation_reason)
+        except UserError as e:
+            self.resolve(f"Auto-escalation failed: {e}")
         except discord.NotFound:
             self.resolve("Auto-escalation failed: member is no longer in the server.")
         except discord.Forbidden:
@@ -143,6 +149,8 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     def __init__(self, bot: commands.Bot):
         super().__init__()
         self.bot = bot
+        # (guild id, user id) of expired temp bans whose unban failed, so each is logged once.
+        self._failed_unbans: set[tuple[int, int]] = set()
 
     async def cog_load(self):
         if not self.check_temp_bans.is_running():
@@ -153,6 +161,16 @@ class Moderation(commands.GroupCog, group_name="moderation"):
 
     async def _check_permission(self, interaction: discord.Interaction, command_name: str):
         await require_permission(interaction, PERMISSIONS[command_name])
+
+    async def _find_member(self, guild: discord.Guild, user_id: int) -> Optional[discord.Member]:
+        """The member with this ID, or None if they aren't in the server."""
+        member = guild.get_member(user_id)
+        if member is not None:
+            return member
+        try:
+            return await guild.fetch_member(user_id)
+        except discord.NotFound:
+            return None
 
     async def _log_case(
         self, guild: discord.Guild, action: str, target_id: int,
@@ -235,8 +253,19 @@ class Moderation(commands.GroupCog, group_name="moderation"):
                 parsed_duration = parse_duration(duration)
             except ValueError as e:
                 raise UserError(str(e))
+            if parsed_duration > MAX_TEMP_BAN_DURATION:
+                raise UserError(
+                    f"A temporary ban can last at most **{MAX_TEMP_BAN_DURATION.days // 365}** years. "
+                    "Leave the duration empty for a permanent ban."
+                )
 
         await interaction.response.defer(ephemeral=True)
+
+        # A user outside the server can be banned too, and has no roles to compare.
+        member = await self._find_member(interaction.guild, target_id)
+        if member is not None:
+            require_outranks(interaction, member)
+            require_bot_outranks(member)
 
         try:
             await interaction.guild.ban(discord.Object(id=target_id), reason=reason, delete_message_seconds=0)
@@ -251,6 +280,8 @@ class Moderation(commands.GroupCog, group_name="moderation"):
             await temp_ban_add(interaction.guild_id, target_id, unban_at, case_number)
             description = f"Banned <@{target_id}> (`{target_id}`) for `{duration}`."
         else:
+            # An earlier temporary ban would otherwise still expire.
+            await temp_ban_remove(interaction.guild_id, target_id)
             await self._log_case(interaction.guild, "Ban", target_id, interaction.user.id, reason, None)
             description = f"Banned <@{target_id}> (`{target_id}`)."
 
@@ -286,6 +317,8 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     @app_commands.describe(member="The member to kick", reason="Reason for the kick")
     async def kick(self, interaction: discord.Interaction, member: discord.Member, reason: str):
         await self._check_permission(interaction, "kick")
+        require_outranks(interaction, member)
+        require_bot_outranks(member)
 
         await interaction.response.defer(ephemeral=True)
 
@@ -307,6 +340,8 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     )
     async def timeout(self, interaction: discord.Interaction, member: discord.Member, reason: str, duration: str):
         await self._check_permission(interaction, "timeout")
+        require_outranks(interaction, member)
+        require_bot_outranks(member)
 
         try:
             parsed_duration = parse_duration(duration)
@@ -332,6 +367,8 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     @app_commands.describe(member="The member to remove the timeout from", reason="Reason for removing the timeout")
     async def removetimeout(self, interaction: discord.Interaction, member: discord.Member, reason: str):
         await self._check_permission(interaction, "removetimeout")
+        require_outranks(interaction, member)
+        require_bot_outranks(member)
 
         await interaction.response.defer(ephemeral=True)
 
@@ -349,6 +386,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     @app_commands.describe(member="The member to warn", reason="Reason for the warning")
     async def warn(self, interaction: discord.Interaction, member: discord.Member, reason: str):
         await self._check_permission(interaction, "warn")
+        require_outranks(interaction, member)
 
         await interaction.response.defer(ephemeral=True)
 
@@ -416,6 +454,9 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     @app_commands.describe(member="The member whose warnings should be cleared", reason="Reason for clearing the warnings")
     async def clearwarnings(self, interaction: discord.Interaction, member: discord.Member, reason: str):
         await self._check_permission(interaction, "clearwarnings")
+        # The owner can clear anyone's, their own included.
+        if interaction.user.id != interaction.guild.owner_id:
+            require_outranks(interaction, member)
 
         await interaction.response.defer(ephemeral=True)
 
@@ -432,6 +473,12 @@ class Moderation(commands.GroupCog, group_name="moderation"):
         embed = success_embed(f"Cleared **{count}** {plural(count, 'warning')} for {member.mention}.")
         await interaction.followup.send(embed=embed, ephemeral=True)
 
+    @commands.Cog.listener()
+    async def on_member_unban(self, guild: discord.Guild, user: discord.User):
+        # Covers unbans made in Discord, so an old expiry can't lift a later ban.
+        self._failed_unbans.discard((guild.id, user.id))
+        await temp_ban_remove(guild.id, user.id)
+
     @tasks.loop(seconds=60)
     async def check_temp_bans(self):
         # Guards against ticking before the guild cache is populated: is_ready()
@@ -446,17 +493,28 @@ class Moderation(commands.GroupCog, group_name="moderation"):
             # Isolated per row: tasks.loop only auto-retries on network errors, so any
             # other unhandled exception here would kill the loop permanently and silently.
             try:
-                await temp_ban_remove(guild_id, user_id)
-
                 guild = self.bot.get_guild(guild_id)
                 if not guild:
                     continue
 
+                # The row is only removed once the user is unbanned, so a failure is retried.
                 try:
                     await guild.unban(discord.Object(id=user_id), reason="Temporary ban expired")
-                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                except discord.NotFound:
+                    # Already unbanned.
+                    await temp_ban_remove(guild_id, user_id)
+                    continue
+                except (discord.HTTPException, aiohttp.ClientError, OSError) as e:
+                    if (guild_id, user_id) not in self._failed_unbans:
+                        self._failed_unbans.add((guild_id, user_id))
+                        logger.warning(
+                            f"Could not unban user {user_id} in guild {guild_id} after a temporary ban, "
+                            f"retrying every minute: {e}"
+                        )
                     continue
 
+                self._failed_unbans.discard((guild_id, user_id))
+                await temp_ban_remove(guild_id, user_id)
                 await self._log_case(guild, "Unban", user_id, self.bot.user.id, "Temporary ban expired", None)
             except Exception:
                 logger.exception(f"Failed to process expired temp ban for user {user_id} in guild {guild_id}")

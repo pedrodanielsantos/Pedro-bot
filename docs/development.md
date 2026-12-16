@@ -22,6 +22,7 @@ Pedro-bot/
 │   └── runtime/        # Logging, module reload, vendor pins
 ├── templates/          # Jinja2 templates for the dashboard
 ├── static/             # Served at /static; vendored browser libraries
+├── tests/              # Unit tests, no Discord connection needed
 └── scripts/            # Dev tooling (README and screenshot generation, Lavalink install/diagnostics)
 ```
 
@@ -45,10 +46,25 @@ reload each one without restarting the bot.
   Ban Members. Discord can only hide a whole top-level command, so a group is
   shown at its least privileged subcommand (`visibility_gate`) and each command
   also checks its own permission when it runs (`require_permission`).
+- **Moderation follows staff rank.** A moderator can only act on members whose
+  highest staff role is below their own (`require_outranks`), and the server
+  owner outranks everyone. A staff role is one granting any of
+  `STAFF_PERMISSIONS` in `utils/permissions.py`, so color roles don't count.
+  Discord does count them when the bot acts, so the bot's role must sit above
+  them (`require_bot_outranks`).
 - **`cogs/core/`** holds listeners and loops that no command starts, named
   `<subject>_<role>` (`lobby_manager`) or after the event (`member_join`).
   Background work a command starts stays in that command's cog.
 - **Cog classes** are the CamelCase form of their filename.
+
+## Tests
+
+```bash
+py -3.13 -m unittest discover tests
+```
+
+They run against a temporary database and stand-in Discord objects, so they
+never touch the bot's own data.
 
 ## Maintaining the docs
 

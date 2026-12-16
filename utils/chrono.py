@@ -67,7 +67,10 @@ def parse_duration(value: str) -> timedelta:
         key = _UNITS[unit.lower()]
         kwargs[key] = kwargs.get(key, 0) + int(amount)
 
-    delta = timedelta(**kwargs)
+    try:
+        delta = timedelta(**kwargs)
+    except OverflowError:
+        raise ValueError("That duration is too long.")
     if delta <= timedelta(0):
         raise ValueError("Duration must be greater than zero.")
     return delta

@@ -13,6 +13,17 @@ PRIVILEGE_ORDER = (
     "administrator",
 )
 
+# Permissions that make a role a staff role. Roles granting none of these, such
+# as color roles, are ignored when ranking members.
+STAFF_PERMISSIONS = (
+    "administrator",
+    "manage_guild",
+    "manage_roles",
+    "ban_members",
+    "kick_members",
+    "moderate_members",
+)
+
 # Permissions whose API name doesn't match the label Discord shows in role
 # settings. Anything else is title-cased and already matches.
 PERMISSION_LABELS = {
@@ -32,6 +43,47 @@ async def require_permission(interaction: discord.Interaction, permission: str):
         return
 
     raise UserError(f"You need the **{permission_label(permission)}** permission to use this command.")
+
+
+def staff_role(member: discord.Member) -> Optional[discord.Role]:
+    """The member's highest role granting a staff permission, or None."""
+    return max(
+        (
+            role for role in member.roles
+            if not role.is_default() and any(getattr(role.permissions, name) for name in STAFF_PERMISSIONS)
+        ),
+        default=None,
+    )
+
+
+def outranks(actor: discord.Member, target: discord.Member) -> bool:
+    """Whether actor's staff role is above target's. The server owner outranks everyone."""
+    if actor.id == actor.guild.owner_id:
+        return True
+    target_role = staff_role(target)
+    if target_role is None:
+        return True
+    actor_role = staff_role(actor)
+    return actor_role is not None and actor_role > target_role
+
+
+def require_outranks(interaction: discord.Interaction, target: discord.Member):
+    """Raises UserError unless interaction.user may moderate target."""
+    if target.id == interaction.user.id:
+        raise UserError("You can't use this command on yourself.")
+    if target.id == interaction.guild.owner_id:
+        raise UserError("You can't use this command on the server owner.")
+    if target.id == interaction.client.user.id:
+        raise UserError("You can't use this command on me.")
+    if not outranks(interaction.user, target):
+        raise UserError(f"{target.mention} has a staff role equal to or above yours.")
+
+
+def require_bot_outranks(target: discord.Member):
+    """Raises UserError if Discord would refuse the bot acting on target. Unlike
+    outranks(), Discord compares every role."""
+    if target.top_role >= target.guild.me.top_role:
+        raise UserError(f"My highest role must be above {target.mention}'s highest role, color roles included.")
 
 
 def visibility_gate(*permissions: str):
