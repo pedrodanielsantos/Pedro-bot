@@ -15,6 +15,9 @@ from utils.runtime.log import quiet_uvicorn_logging
 
 COGS_DIR = os.path.join(os.path.dirname(__file__), "cogs")
 
+# Kept well under the 15s run.py allows a stopping process.
+GRACEFUL_SHUTDOWN_TIMEOUT = 5
+
 logger = logging.getLogger("internal_api")
 
 
@@ -228,7 +231,12 @@ def create_internal_app(bot, state):
 async def start(bot):
     state = InternalState()
     app = create_internal_app(bot, state)
-    config = uvicorn.Config(app, host="127.0.0.1", port=8001, log_config=None)
+    config = uvicorn.Config(
+        app, host="127.0.0.1", port=8001, log_config=None,
+        # A sync waiting on Discord would otherwise hold up shutdown until run.py
+        # kills the process, skipping its cleanup.
+        timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_TIMEOUT,
+    )
     quiet_uvicorn_logging()
     server = uvicorn.Server(config)
     state.server = server

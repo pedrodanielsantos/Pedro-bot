@@ -26,6 +26,11 @@ INTERNAL_API = "http://127.0.0.1:8001"
 BADGE_SECONDS = 2.0
 ERROR_BADGE_SECONDS = 10.0  # long enough to read the message
 
+# A command sync waits on Discord, which can take well over a few seconds.
+ACTION_TIMEOUT = 60
+OFFLINE = "Bot is offline"
+STILL_RUNNING = "Still running, check the console"
+
 # The internal API writes to its status stream at least once a second, an event
 # or a keepalive, so a longer gap means nothing more is coming.
 STATUS_STREAM_READ_TIMEOUT = 5.0
@@ -65,15 +70,29 @@ async def _internal_get(path: str):
 
 
 async def _internal_post(path: str, json=None):
+    """The response, an error naming a timeout, or None if the bot is unreachable."""
     try:
-        timeout = aiohttp.ClientTimeout(total=5, sock_connect=0.5)
+        timeout = aiohttp.ClientTimeout(total=ACTION_TIMEOUT, sock_connect=0.5)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.post(f"{INTERNAL_API}{path}", json=json) as resp:
                 if resp.status != 200:
                     return None
                 return await resp.json()
-    except (aiohttp.ClientError, asyncio.TimeoutError):
+    except aiohttp.ClientError:
+        # Includes a connect timeout, which is also an asyncio.TimeoutError.
         return None
+    except asyncio.TimeoutError:
+        return {"error": STILL_RUNNING}
+
+
+def _action_error(result: dict | None) -> str | None:
+    return result.get("error") if result else OFFLINE
+
+
+def _bulk_rows(result: dict | None, cogs: list[str]) -> list[dict]:
+    if result and "rows" in result:
+        return result["rows"]
+    return [{"extension": extension, "loaded": False, "error": _action_error(result)} for extension in cogs]
 
 
 def _day_label(day: dt.date, today: dt.date) -> str:
@@ -218,11 +237,11 @@ def create_app(supervisor, web_state):
     async def reload_cog(request: Request, extension: str):
         result = await _internal_post(f"/cogs/reload/{extension}")
         web_state.cogs_epoch += 1
-        error = result.get("error") if result else "Bot is offline"
+        error = _action_error(result)
         _set_cog_badge(extension, error)
         return templates.TemplateResponse(
             request=request, name="partials/cog_row.html",
-            context=_cog_row_context(extension, True),
+            context=_cog_row_context(extension, bool(result and result.get("loaded"))),
         )
 
     @app.get("/cogs/badge/clear", response_class=HTMLResponse)
@@ -234,7 +253,7 @@ def create_app(supervisor, web_state):
         result = await _internal_post(f"/cogs/unload/{extension}")
         web_state.cogs_epoch += 1
         loaded = bool(result and result.get("loaded"))
-        error = result.get("error") if result else "Bot is offline"
+        error = _action_error(result)
         _mark_cog(extension, error)
         return templates.TemplateResponse(
             request=request, name="partials/cog_row.html",
@@ -246,7 +265,7 @@ def create_app(supervisor, web_state):
         result = await _internal_post(f"/cogs/load/{extension}")
         web_state.cogs_epoch += 1
         loaded = bool(result and result.get("loaded"))
-        error = result.get("error") if result else "Bot is offline"
+        error = _action_error(result)
         _mark_cog(extension, error)
         return templates.TemplateResponse(
             request=request, name="partials/cog_row.html",
@@ -257,9 +276,7 @@ def create_app(supervisor, web_state):
     async def bulk_reload_cogs(request: Request, cogs: list[str] = Form(...)):
         result = await _internal_post("/cogs/bulk/reload", json={"cogs": cogs})
         web_state.cogs_epoch += 1
-        rows = result["rows"] if result else [
-            {"extension": extension, "loaded": False, "error": "Bot is offline"} for extension in cogs
-        ]
+        rows = _bulk_rows(result, cogs)
         for row in rows:
             _set_cog_badge(row["extension"], row.get("error"))
         return templates.TemplateResponse(request=request, name="partials/cog_rows.html", context={
@@ -270,9 +287,7 @@ def create_app(supervisor, web_state):
     async def bulk_unload_cogs(request: Request, cogs: list[str] = Form(...)):
         result = await _internal_post("/cogs/bulk/unload", json={"cogs": cogs})
         web_state.cogs_epoch += 1
-        rows = result["rows"] if result else [
-            {"extension": extension, "loaded": False, "error": "Bot is offline"} for extension in cogs
-        ]
+        rows = _bulk_rows(result, cogs)
         for row in rows:
             _mark_cog(row["extension"], row.get("error"))
         return templates.TemplateResponse(request=request, name="partials/cog_rows.html", context={
@@ -283,9 +298,7 @@ def create_app(supervisor, web_state):
     async def bulk_load_cogs(request: Request, cogs: list[str] = Form(...)):
         result = await _internal_post("/cogs/bulk/load", json={"cogs": cogs})
         web_state.cogs_epoch += 1
-        rows = result["rows"] if result else [
-            {"extension": extension, "loaded": False, "error": "Bot is offline"} for extension in cogs
-        ]
+        rows = _bulk_rows(result, cogs)
         for row in rows:
             _mark_cog(row["extension"], row.get("error"))
         return templates.TemplateResponse(request=request, name="partials/cog_rows.html", context={
@@ -296,7 +309,7 @@ def create_app(supervisor, web_state):
     async def sync_commands(request: Request):
         result = await _internal_post("/commands/sync")
         count = result.get("count") if result else None
-        error = result.get("error") if result else "Bot is offline"
+        error = _action_error(result)
         seconds = ERROR_BADGE_SECONDS if error else BADGE_SECONDS
         web_state.last_sync = (time.monotonic() + seconds, count, error)
         return templates.TemplateResponse(
