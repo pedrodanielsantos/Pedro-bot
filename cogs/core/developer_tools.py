@@ -420,7 +420,7 @@ class DeveloperTools(commands.Cog):
     @commands.command(name="resetcases", hidden=True)
     async def resetcases(self, ctx: commands.Context, guild_id: int = None):
         """
-        Wipes moderation case history and resets the case counter for a guild, for testing purposes
+        Wipes moderation cases and warnings and resets the case counter for a guild, for testing purposes
         Usage: ç!resetcases [guild_id]
         """
         target_guild_id = guild_id or (ctx.guild.id if ctx.guild else None)
@@ -430,7 +430,7 @@ class DeveloperTools(commands.Cog):
             return
 
         await reset_case_counter(target_guild_id)
-        embed = success_embed(f"Wiped case history and reset the case counter for guild `{target_guild_id}`.")
+        embed = success_embed(f"Wiped cases and warnings and reset the case counter for guild `{target_guild_id}`.")
         await ctx.reply(embed=embed)
         logger.info(f"Reset case counter for guild {target_guild_id}.")
 

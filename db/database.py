@@ -406,8 +406,13 @@ async def delete_mod_cases(guild_id: int, case_numbers: list[int]) -> tuple[int,
     return cases_deleted, warnings_deleted, result[0] if result else 0
 
 async def reset_case_counter(guild_id: int):
-    """Wipes case history and resets the counter for a guild. Testing use only."""
+    """Wipes cases and warnings and resets the counter for a guild. Testing use only.
+
+    Warnings are keyed by case number, so one left behind would collide once its
+    number is reused.
+    """
     await db.execute("DELETE FROM mod_cases WHERE guild_id = ?", (guild_id,))
+    await db.execute("DELETE FROM warnings WHERE guild_id = ?", (guild_id,))
     await db.execute(
         """
         INSERT INTO guild_data (guild_id, case_counter) VALUES (?, 0)

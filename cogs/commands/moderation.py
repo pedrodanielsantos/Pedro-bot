@@ -18,6 +18,7 @@ from utils.chrono import parse_duration
 from utils.confirm import ConfirmView
 from utils.embeds import send_error, success_embed
 from utils.errors import UserError
+from utils.paginator import TEXT_DISPLAY_LIMIT, PaginatorView, chunk_text
 from utils.permissions import require_bot_outranks, require_outranks, require_permission, visibility_gate
 from utils.text import plural
 
@@ -39,6 +40,10 @@ PERMISSIONS = {
 MAX_TIMEOUT_DURATION = timedelta(days=28)
 MAX_TEMP_BAN_DURATION = timedelta(days=3650)
 
+# Discord's limit for an audit log reason.
+MAX_REASON_LENGTH = 512
+Reason = app_commands.Range[str, 1, MAX_REASON_LENGTH]
+
 # Timeout /moderation warn offers, picked by the member's lifetime warning
 # count. Every warning from the third on offers the 7d step.
 WARN_TIMEOUT_THRESHOLD = 2
@@ -57,6 +62,11 @@ def ordinal(n: int) -> str:
     else:
         suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
     return f"{n}{suffix}"
+
+
+def _short_reason(reason: str) -> str:
+    """Cuts a reason stored before MAX_REASON_LENGTH applied, so it fits on a page."""
+    return reason if len(reason) <= MAX_REASON_LENGTH else f"{reason[:MAX_REASON_LENGTH - 3]}..."
 
 
 class WarnEscalationView(ConfirmView):
@@ -199,8 +209,8 @@ class Moderation(commands.GroupCog, group_name="moderation"):
 
         try:
             await channel.send(embed=embed)
-        except (discord.Forbidden, discord.HTTPException):
-            pass
+        except discord.HTTPException as e:
+            logger.warning(f"Could not log case #{case_number} in channel {channel.id} of guild {guild.id}: {e}")
 
         return case_number
 
@@ -239,7 +249,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
         reason="Reason for the ban",
         duration="How long the ban should last, e.g. 30m, 12h, 7d (leave empty for a permanent ban)",
     )
-    async def ban(self, interaction: discord.Interaction, user_id: str, reason: str, duration: Optional[str] = None):
+    async def ban(self, interaction: discord.Interaction, user_id: str, reason: Reason, duration: Optional[str] = None):
         await self._check_permission(interaction, "ban")
 
         try:
@@ -290,7 +300,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
 
     @app_commands.command(name="unban", description="Unbans a user from the server")
     @app_commands.describe(user_id="The ID of the user to unban", reason="Reason for the unban")
-    async def unban(self, interaction: discord.Interaction, user_id: str, reason: str):
+    async def unban(self, interaction: discord.Interaction, user_id: str, reason: Reason):
         await self._check_permission(interaction, "unban")
 
         try:
@@ -315,7 +325,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
 
     @app_commands.command(name="kick", description="Kicks a member from the server")
     @app_commands.describe(member="The member to kick", reason="Reason for the kick")
-    async def kick(self, interaction: discord.Interaction, member: discord.Member, reason: str):
+    async def kick(self, interaction: discord.Interaction, member: discord.Member, reason: Reason):
         await self._check_permission(interaction, "kick")
         require_outranks(interaction, member)
         require_bot_outranks(member)
@@ -338,7 +348,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
         reason="Reason for the timeout",
         duration="How long to time out for, e.g. 10m, 1h, 7d (max 28 days)",
     )
-    async def timeout(self, interaction: discord.Interaction, member: discord.Member, reason: str, duration: str):
+    async def timeout(self, interaction: discord.Interaction, member: discord.Member, reason: Reason, duration: str):
         await self._check_permission(interaction, "timeout")
         require_outranks(interaction, member)
         require_bot_outranks(member)
@@ -365,7 +375,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
 
     @app_commands.command(name="removetimeout", description="Removes an active timeout from a member")
     @app_commands.describe(member="The member to remove the timeout from", reason="Reason for removing the timeout")
-    async def removetimeout(self, interaction: discord.Interaction, member: discord.Member, reason: str):
+    async def removetimeout(self, interaction: discord.Interaction, member: discord.Member, reason: Reason):
         await self._check_permission(interaction, "removetimeout")
         require_outranks(interaction, member)
         require_bot_outranks(member)
@@ -384,7 +394,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
 
     @app_commands.command(name="warn", description="Warns a member")
     @app_commands.describe(member="The member to warn", reason="Reason for the warning")
-    async def warn(self, interaction: discord.Interaction, member: discord.Member, reason: str):
+    async def warn(self, interaction: discord.Interaction, member: discord.Member, reason: Reason):
         await self._check_permission(interaction, "warn")
         require_outranks(interaction, member)
 
@@ -407,6 +417,15 @@ class Moderation(commands.GroupCog, group_name="moderation"):
         view = WarnEscalationView(self, member, case_number, count, reason, duration, duration_label)
         view.message = await interaction.followup.send(view=view, ephemeral=True)
 
+    async def _send_pages(self, interaction: discord.Interaction, title: str, lines: list[str]):
+        """Sends lines under a title as a private followup, split into pages."""
+        header = f"## {title}\n"
+        chunks = chunk_text("\n".join(lines), TEXT_DISPLAY_LIMIT - len(header))
+        view = PaginatorView(
+            [header + chunk for chunk in chunks], await get_guild_embed_color(interaction.guild_id),
+        )
+        view.message = await interaction.followup.send(view=view, ephemeral=True)
+
     @app_commands.command(name="warnings", description="Lists warnings for a member, or every member currently in the server")
     @app_commands.describe(member="Leave empty to list warnings for every member currently in the server")
     async def warnings(self, interaction: discord.Interaction, member: Optional[discord.Member] = None):
@@ -419,13 +438,12 @@ class Moderation(commands.GroupCog, group_name="moderation"):
             if not rows:
                 raise UserError(f"{member.mention} has no warnings.")
 
-            lines = [f"`#{case}` <t:{created_at}:R> by <@{mod_id}>: {reason}" for case, mod_id, reason, created_at in rows]
-            embed = discord.Embed(
-                title=f"Warnings for {member}",
-                description="\n".join(lines),
-                color=await get_guild_embed_color(interaction.guild_id),
-            )
-            return await interaction.followup.send(embed=embed, ephemeral=True)
+            lines = [
+                f"`#{case}` <t:{created_at}:R> by <@{mod_id}>: {_short_reason(reason)}"
+                for case, mod_id, reason, created_at in rows
+            ]
+            await self._send_pages(interaction, f"Warnings for {discord.utils.escape_markdown(str(member))}", lines)
+            return
 
         rows = await get_all_warnings(interaction.guild_id)
         member_ids = {m.id for m in interaction.guild.members}
@@ -443,16 +461,11 @@ class Moderation(commands.GroupCog, group_name="moderation"):
             f"<@{target_id}>: **{len(entries)}** {plural(len(entries), 'warning')}"
             for target_id, entries in grouped.items()
         ]
-        embed = discord.Embed(
-            title="Warnings",
-            description="\n".join(lines),
-            color=await get_guild_embed_color(interaction.guild_id),
-        )
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        await self._send_pages(interaction, "Warnings", lines)
 
     @app_commands.command(name="clearwarnings", description="Clears every warning for a member")
     @app_commands.describe(member="The member whose warnings should be cleared", reason="Reason for clearing the warnings")
-    async def clearwarnings(self, interaction: discord.Interaction, member: discord.Member, reason: str):
+    async def clearwarnings(self, interaction: discord.Interaction, member: discord.Member, reason: Reason):
         await self._check_permission(interaction, "clearwarnings")
         # The owner can clear anyone's, their own included.
         if interaction.user.id != interaction.guild.owner_id:

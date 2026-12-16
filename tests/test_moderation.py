@@ -11,10 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import discord
 
-from cogs.commands.moderation import Moderation, WarnEscalationView
+from cogs.commands.moderation import MAX_REASON_LENGTH, Moderation, WarnEscalationView
 from db import database
 from utils.chrono import parse_duration
 from utils.errors import UserError
+from utils.paginator import TEXT_DISPLAY_LIMIT
 from utils.permissions import outranks, require_bot_outranks, require_outranks
 
 GUILD_ID = 1
@@ -221,6 +222,52 @@ class CommandTest(ModerationCase):
                 with patch.object(view, "_alert_owner", AsyncMock()):
                     await view.on_confirm(self.interaction(moderator))
                 self.assertEqual(current.timeout.await_count, int(allowed))
+
+
+    async def test_warn_works_after_a_case_reset(self):
+        moderator, target = self.member(20, "moderator"), self.member(21)
+        await Moderation.warn.callback(self.cog, self.interaction(moderator), target, "reason")
+        await database.reset_case_counter(GUILD_ID)
+        self.assertEqual(await database.count_warnings(GUILD_ID, target.id), 0)
+        await Moderation.warn.callback(self.cog, self.interaction(moderator), target, "reason")
+        self.assertEqual(await database.count_warnings(GUILD_ID, target.id), 1)
+
+    async def warning_pages(self, member=None):
+        interaction = self.interaction(self.member(20, "moderator"))
+        await Moderation.warnings.callback(self.cog, interaction, member)
+        return interaction.followup.send.await_args.kwargs["view"].pages
+
+    async def test_long_warning_lists_are_paged(self):
+        target = self.member(21)
+        # Longer than a whole page, as a reason stored before the cap can be.
+        for case in range(1, 21):
+            await database.add_warning(GUILD_ID, case, target.id, 20, "x" * 6000)
+        pages = await self.warning_pages(target)
+        self.assertGreater(len(pages), 1)
+        self.assertLessEqual(max(map(len, pages)), TEXT_DISPLAY_LIMIT)
+        for case in range(1, 21):
+            self.assertEqual(sum(f"`#{case}`" in page for page in pages), 1)
+
+    async def test_long_member_lists_are_paged(self):
+        self.guild.members = [self.member(10**17 + n) for n in range(300)]
+        for case, member in enumerate(self.guild.members, start=1):
+            await database.add_warning(GUILD_ID, case, member.id, 20, "reason")
+        pages = await self.warning_pages()
+        self.assertGreater(len(pages), 1)
+        self.assertLessEqual(max(map(len, pages)), TEXT_DISPLAY_LIMIT)
+        self.assertEqual(sum(page.count("<@") for page in pages), 300)
+
+    async def test_every_reason_is_capped(self):
+        reasons = [p for c in self.cog.walk_app_commands() for p in c.parameters if p.name == "reason"]
+        self.assertEqual([p.max_value for p in reasons], [MAX_REASON_LENGTH] * 7)
+
+    async def test_failed_mod_log_post_is_reported(self):
+        channel = MagicMock(id=30)
+        channel.send = AsyncMock(side_effect=http_error(discord.Forbidden, 403))
+        self.guild.get_channel.return_value = channel
+        await database.set_moderation_log_channel(GUILD_ID, channel.id)
+        with self.assertLogs("moderation", "WARNING"):
+            await self.cog._log_case(self.guild, "Kick", 21, 20, "reason", None)
 
 
 class DurationTest(unittest.TestCase):
