@@ -17,7 +17,7 @@ class Avatar(commands.Cog):
             title=f"{member}'s Avatar",
             color=color
             )
-        embed.set_image(url=member.avatar.url)
+        embed.set_image(url=member.display_avatar.url)
         await interaction.response.send_message(embed=embed)
 
 async def setup(bot: commands.Bot):
