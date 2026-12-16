@@ -575,6 +575,14 @@ class Config(commands.GroupCog, group_name="config", group_description="Configur
     @app_commands.describe(role="The role to give new members")
     async def autoroles_add(self, interaction: discord.Interaction, role: discord.Role):
         await require_permission(interaction, PERMISSION)
+        # A failure when someone joins is only logged, so it's caught here.
+        if role.is_default() or role.managed:
+            raise UserError(f"{role.mention} can't be given to members by hand, so it can't be an autorole.")
+        if not interaction.guild.me.guild_permissions.manage_roles:
+            raise UserError("I need the **Manage Roles** permission to give roles to new members.")
+        if not role.is_assignable():
+            raise UserError(f"My highest role must be above {role.mention} to give it to new members.")
+
         await add_autorole(interaction.guild_id, role.id)
         await _reply(interaction, success_embed(f"New members will now be given {role.mention}."))
 

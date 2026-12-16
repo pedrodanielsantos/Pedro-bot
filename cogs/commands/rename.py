@@ -14,6 +14,7 @@ class Rename(LobbyMixin, commands.Cog):
 
     @app_commands.command(name="rename", description="Rename your current lobby voice-channel")
     @app_commands.describe(new_name="New name for the lobby")
+    @app_commands.guild_only()
     async def rename(self, interaction: discord.Interaction, new_name: str):
         await interaction.response.defer(ephemeral=True)
 

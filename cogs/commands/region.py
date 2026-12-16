@@ -12,6 +12,7 @@ class Region(LobbyMixin, commands.Cog):
 
     @app_commands.command(name="region", description="Change your current lobby's voice region")
     @app_commands.describe(region="Voice region to route the lobby through")
+    @app_commands.guild_only()
     async def region(self, interaction: discord.Interaction, region: str):
         await interaction.response.defer(ephemeral=True)
 

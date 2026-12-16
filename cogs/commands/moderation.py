@@ -154,6 +154,7 @@ class WarnEscalationView(ConfirmView):
         await self.cog._notify_owner(guild, alert)
 
 
+@app_commands.guild_only()
 @visibility_gate(*PERMISSIONS.values())
 class Moderation(commands.GroupCog, group_name="moderation"):
     def __init__(self, bot: commands.Bot):

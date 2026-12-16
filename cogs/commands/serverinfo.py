@@ -8,6 +8,7 @@ class ServerInfo(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="serverinfo", description="Displays server statistics")
+    @app_commands.guild_only()
     async def serverinfo(self, interaction: discord.Interaction):
         """Shows server information."""
         guild = interaction.guild

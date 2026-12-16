@@ -1,8 +1,12 @@
+import logging
+
 import discord
 from discord.ext import commands
 
 from db.database import get_autoroles
 from utils.welcome import send_welcome
+
+logger = logging.getLogger("autoroles")
 
 
 class MemberJoin(commands.Cog):
@@ -19,12 +23,12 @@ class MemberJoin(commands.Cog):
 
     async def _assign_autoroles(self, member: discord.Member):
         roles = [role for role_id in await get_autoroles(member.guild.id) if (role := member.guild.get_role(role_id))]
-        if not roles:
-            return
-        try:
-            await member.add_roles(*roles, reason="Autorole")
-        except discord.HTTPException:
-            pass
+        # One call each, so a role the bot can't assign doesn't hold back the rest.
+        for role in roles:
+            try:
+                await member.add_roles(role, reason="Autorole")
+            except discord.HTTPException as e:
+                logger.warning(f"Could not give role {role.id} to member {member.id} in guild {member.guild.id}: {e}")
 
 
 async def setup(bot: commands.Bot):

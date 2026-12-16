@@ -179,6 +179,7 @@ class Resize(LobbyMixin, commands.Cog):
         max_users="Must be between 0 (unlimited) and 99",
         lockdown="Hold the limit until the lobby fills, then lower it each time someone leaves",
     )
+    @app_commands.guild_only()
     async def resize(self, interaction: discord.Interaction, max_users: int, lockdown: Optional[bool] = None):
         await interaction.response.defer(ephemeral=True)
 

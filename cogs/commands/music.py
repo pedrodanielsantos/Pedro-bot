@@ -228,6 +228,7 @@ class Music(SessionMixin, commands.Cog):
     @app_commands.describe(
         query="A search term, or a Spotify, Tidal, YouTube, YouTube Music, SoundCloud or Bandcamp link"
     )
+    @app_commands.guild_only()
     async def play(self, interaction: discord.Interaction, query: str):
         require_node()
         elsewhere = await self._elsewhere(interaction)
@@ -251,6 +252,7 @@ class Music(SessionMixin, commands.Cog):
     @app_commands.describe(
         query="A search term, or a Spotify, Tidal, YouTube, YouTube Music, SoundCloud or Bandcamp link"
     )
+    @app_commands.guild_only()
     async def insert(self, interaction: discord.Interaction, query: str):
         require_node()
         elsewhere = await self._elsewhere(interaction)
@@ -610,6 +612,7 @@ class Music(SessionMixin, commands.Cog):
     @app_commands.describe(
         position="A queue position, range or list like 3, 2-5 or 1,4,7-9 (leave empty to skip what's playing)"
     )
+    @app_commands.guild_only()
     async def skip(self, interaction: discord.Interaction, position: Optional[str] = None):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -716,6 +719,7 @@ class Music(SessionMixin, commands.Cog):
         position="A queue position, range or list like 3, 2-5 or 1,4,7-9",
         to="The position they take, numbered as /queue shows it now",
     )
+    @app_commands.guild_only()
     async def move(self, interaction: discord.Interaction, position: str, to: int):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -799,6 +803,7 @@ class Music(SessionMixin, commands.Cog):
         return self._position_choices(queue, indices, current)
 
     @app_commands.command(name="pause", description="Pause playback")
+    @app_commands.guild_only()
     async def pause(self, interaction: discord.Interaction):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -812,6 +817,7 @@ class Music(SessionMixin, commands.Cog):
         await self._reply(interaction, await guild_embed(interaction.guild_id, "Paused."), await self._elsewhere(interaction), player)
 
     @app_commands.command(name="resume", description="Resume playback")
+    @app_commands.guild_only()
     async def resume(self, interaction: discord.Interaction):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -823,6 +829,7 @@ class Music(SessionMixin, commands.Cog):
         await self._reply(interaction, await guild_embed(interaction.guild_id, "Resumed."), await self._elsewhere(interaction), player)
 
     @app_commands.command(name="clear", description="Stop playback and clear the queue, without leaving")
+    @app_commands.guild_only()
     async def clear(self, interaction: discord.Interaction):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -854,6 +861,7 @@ class Music(SessionMixin, commands.Cog):
         )
 
     @app_commands.command(name="stop", description="Stop playback, clear the queue and leave")
+    @app_commands.guild_only()
     async def stop(self, interaction: discord.Interaction):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -870,6 +878,7 @@ class Music(SessionMixin, commands.Cog):
 
     @app_commands.command(name="volume", description="Set or view the playback volume")
     @app_commands.describe(percent=f"1 to {MUSIC_MAX_VOLUME} (leave empty to view the current volume)")
+    @app_commands.guild_only()
     async def volume(self, interaction: discord.Interaction, percent: Optional[int] = None):
         player = require_player(interaction)
 
@@ -892,6 +901,7 @@ class Music(SessionMixin, commands.Cog):
 
     @app_commands.command(name="seek", description="Jump to a position in the current track")
     @app_commands.describe(position="A timestamp like 90, 1:30 or 1:02:15")
+    @app_commands.guild_only()
     async def seek(self, interaction: discord.Interaction, position: str):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -913,6 +923,7 @@ class Music(SessionMixin, commands.Cog):
         )
 
     @app_commands.command(name="shuffle", description="Shuffle the queue")
+    @app_commands.guild_only()
     async def shuffle(self, interaction: discord.Interaction):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -942,6 +953,7 @@ class Music(SessionMixin, commands.Cog):
         app_commands.Choice(name="Current track", value="track"),
         app_commands.Choice(name="Whole queue", value="queue"),
     ])
+    @app_commands.guild_only()
     async def loop(self, interaction: discord.Interaction, mode: app_commands.Choice[str]):
         player = require_player(interaction)
         await require_dj(interaction, player)
@@ -973,6 +985,7 @@ class Music(SessionMixin, commands.Cog):
             await play_next(player)
 
     @app_commands.command(name="nowplaying", description="Show the track currently playing")
+    @app_commands.guild_only()
     async def nowplaying(self, interaction: discord.Interaction):
         player = require_player(interaction)
         if not player.current:
@@ -1006,6 +1019,7 @@ class Music(SessionMixin, commands.Cog):
         await interaction.followup.send(embed=embed)
 
     @app_commands.command(name="queue", description="Show the queue")
+    @app_commands.guild_only()
     async def queue(self, interaction: discord.Interaction):
         player = require_player(interaction)
 

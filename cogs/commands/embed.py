@@ -17,6 +17,7 @@ CHANNEL_PERMISSIONS = {
     "edit": ("read_message_history", "send_messages"),
 }
 
+@app_commands.guild_only()
 @visibility_gate("administrator")
 class Embed(commands.GroupCog, group_name="embed"):
     def __init__(self, bot: commands.Bot):
