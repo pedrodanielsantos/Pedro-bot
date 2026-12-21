@@ -80,6 +80,12 @@ def _short(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
+def _bold(text: str) -> str:
+    # The text's own ** would end the bold early.
+    inner = text.replace("**", "").strip()
+    return f"**{inner}**" if inner else text
+
+
 def _repeat_label(reminder: dict) -> str:
     label = f"every **{format_duration(timedelta(seconds=reminder['repeat_interval']))}**"
     if reminder["timezone"] and reminder["repeat_interval"] % 86400 == 0:
@@ -89,7 +95,7 @@ def _repeat_label(reminder: dict) -> str:
 
 async def _reminder_embed(reminder: dict, lead: str, notes: list[str] = ()) -> discord.Embed:
     """Lead line, content, then any notes, in the guild's embed color."""
-    lines = [lead, reminder["content"]]
+    lines = [lead, _bold(reminder["content"])]
     if notes:
         lines += ["", *notes]
     return await guild_embed(reminder["guild_id"], "\n".join(lines))
@@ -212,7 +218,7 @@ class Reminder(commands.GroupCog, group_name="reminder"):
         content = reminder["content"]
         # No added period when the text already ends in punctuation.
         end = "" if content.endswith((".", "!", "?")) else "."
-        lines = [f'{ago[0].upper()}{ago[1:]} ago you asked to be reminded of "{content}{end}"']
+        lines = [f'{ago[0].upper()}{ago[1:]} ago you asked to be reminded of "{_bold(content)}{end}"']
         if notes:
             lines += ["", *notes]
         embed = discord.Embed(
@@ -323,7 +329,7 @@ class Reminder(commands.GroupCog, group_name="reminder"):
             entry = f"**#{reminder['id']}** <t:{reminder['due_at']}:F> (<t:{reminder['due_at']}:R>)\n"
             if reminder["repeat_interval"]:
                 entry += f"Repeats {_repeat_label(reminder)}\n"
-            entry += f"{_short(reminder['content'], 200)}\n\n"
+            entry += f"{_bold(_short(reminder['content'], 200))}\n\n"
             entries.append(entry)
 
         header = f"# Reminders\n**{len(reminders)}**/{MAX_REMINDERS} in this server.\n\n"
@@ -368,7 +374,7 @@ class Reminder(commands.GroupCog, group_name="reminder"):
     async def cancel(self, interaction: discord.Interaction, reminder: str):
         found = await self._get_owned(interaction, reminder)
         await reminder_delete(found["id"], interaction.guild_id, interaction.user.id)
-        embed = await guild_embed(interaction.guild_id, f"Cancelled reminder **#{found['id']}**.\n{_short(found['content'], 200)}")
+        embed = await guild_embed(interaction.guild_id, f"Cancelled reminder **#{found['id']}**.\n{_bold(_short(found['content'], 200))}")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="clear", description="Delete all your reminders in this server")
