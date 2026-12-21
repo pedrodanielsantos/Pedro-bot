@@ -543,6 +543,9 @@ YouTube, then SoundCloud), scored the same way a stand-in is. The Spotify API
 needs the app owner to hold Premium, so it is not used and LavaSrc's sources
 stay off.
 
+A server error, timeout or dropped connection is retried twice, a second apart,
+before the command says Spotify isn't responding. A 4xx fails straight away.
+
 Only `MUSIC_PREFETCH` tracks are resolved ahead of playback, topped up as each
 one starts and after `/skip`, `/move` or `/shuffle` change what is next, so a
 long playlist costs a search per track played rather than hundreds at once.

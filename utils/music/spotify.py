@@ -15,6 +15,7 @@ from dataclasses import dataclass
 import aiohttp
 import certifi
 
+from utils.errors import UserError
 from utils.music.playback import PendingTrack
 
 logger = logging.getLogger("music")
@@ -32,6 +33,8 @@ _NEXT_DATA_RE = re.compile(
     r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.DOTALL
 )
 _TIMEOUT = aiohttp.ClientTimeout(total=10)
+_ATTEMPTS = 3
+_RETRY_DELAY = 1  # seconds
 
 # Python only sees roots already in the Windows store, and the host's store has
 # lacked the root of Spotify's chain. certifi's bundle doesn't depend on the host.
@@ -83,21 +86,41 @@ def _tracks(entity: dict) -> list[PendingTrack]:
     ]
 
 
+async def _fetch_page(session: aiohttp.ClientSession, url: str) -> str | None:
+    """A page's HTML, or None if Spotify refused the request.
+
+    Server errors, timeouts and dropped connections are retried, then raised as
+    a UserError. A 4xx is not, since the same request would be refused again.
+    """
+    for attempt in range(1, _ATTEMPTS + 1):
+        try:
+            async with session.get(url, timeout=_TIMEOUT, ssl=_SSL) as response:
+                response.raise_for_status()
+                return await response.text()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+            # A timeout has no message, so its name stands in.
+            reason = str(e) or type(e).__name__
+            logger.warning(f"Could not fetch {url} (attempt {attempt} of {_ATTEMPTS}): {reason}")
+            if isinstance(e, aiohttp.ClientResponseError) and e.status < 500:
+                return None
+
+        if attempt < _ATTEMPTS:
+            await asyncio.sleep(_RETRY_DELAY)
+
+    raise UserError("Spotify isn't responding right now. Try again in a moment, or search by name.")
+
+
 async def fetch_entity(session: aiohttp.ClientSession, kind: str, identifier: str) -> SpotifyEntity | None:
     """A Spotify link's metadata, or None if it couldn't be read.
 
-    Returns None rather than raising: every caller treats a failure the same way
-    and the reason is only useful in the log. Page data going missing is the one
-    failure here that can appear without anything on this side changing.
+    Raises UserError if Spotify can't be reached, which says nothing about the
+    link. The reason for a None is only useful in the log. Page data going
+    missing is the one that can appear without anything on this side changing.
     """
     url = _EMBED_URL.format(kind=kind, identifier=identifier)
 
-    try:
-        async with session.get(url, timeout=_TIMEOUT, ssl=_SSL) as response:
-            response.raise_for_status()
-            html = await response.text()
-    except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-        logger.warning(f"Could not fetch {url}: {e}")
+    html = await _fetch_page(session, url)
+    if html is None:
         return None
 
     match = _NEXT_DATA_RE.search(html)
