@@ -138,8 +138,22 @@
 
         .dot-online  { background: var(--green); }
         .dot-offline { background: var(--red); }
+        /* Starting up or waiting to retry: up but not ready yet. */
+        .dot-pending { background: var(--yellow); }
         /* Not connected, so the bot's state isn't known. */
         .dot-unknown { background: var(--muted); }
+
+        /* A ring that grows out of the dot and fades. Faster while pending, so a
+           transition reads as one at a glance. */
+        @media (prefers-reduced-motion: no-preference) {
+            .dot-online  { --pulse: rgba(87, 242, 135, 0.45); animation: dot-pulse 2.4s ease-out infinite; }
+            .dot-pending { --pulse: rgba(250, 166, 26, 0.55); animation: dot-pulse 1.2s ease-out infinite; }
+        }
+
+        @keyframes dot-pulse {
+            0%        { box-shadow: 0 0 0 0 var(--pulse); }
+            70%, 100% { box-shadow: 0 0 0 5px transparent; }
+        }
 
         .header-title { font-weight: 600; font-size: 15px; white-space: nowrap; }
         .header-sub   { color: var(--muted); font-size: 13px; white-space: nowrap; }
@@ -383,6 +397,44 @@
 
         /* Sized with the number it trails; the weight and colour do the demoting. */
         .stat-unit { font-weight: 400; color: var(--muted); }
+
+        /* A chart beside the value rather than under it, so the card keeps the
+           height of its neighbours. */
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stat-row .stat-value { flex-shrink: 0; }
+
+        /* As tall as the value's line box. Visible overflow keeps the stroke whole
+           where a point sits on the edge. */
+        .spark {
+            flex: 1 1 0;
+            min-width: 0;
+            max-width: 140px;
+            height: 22px;
+            margin-left: auto;
+            overflow: visible;
+            color: var(--muted);
+        }
+
+        /* non-scaling-stroke: the viewBox is stretched to the box, the line isn't. */
+        .spark-line {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.5;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            vector-effect: non-scaling-stroke;
+        }
+
+        .spark-area { fill: currentColor; opacity: 0.12; }
+
+        .spark-ok   { color: var(--green); }
+        .spark-warn { color: var(--yellow); }
+        .spark-bad  { color: var(--red); }
 
         /* Wraps rather than squeezing the buttons, since a narrow screen plus a
            transient badge ("Starting…") can widen the left side past the room. */

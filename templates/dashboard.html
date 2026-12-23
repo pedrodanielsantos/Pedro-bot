@@ -4,7 +4,7 @@
 <header>
     <div class="header-left">
         <div class="header-name">
-            <div id="header-status-dot" class="dot {{ 'dot-online' if is_ready else 'dot-offline' }}"></div>
+            {% include "partials/status_dot.html" %}
             <span class="header-title">{{ bot_name }}</span>
         </div>
         <div class="header-trail">
@@ -39,8 +39,16 @@
         </div>
         <div class="card card-stat">
             <div class="stat-label">Latency</div>
-            <div id="latency-value" class="stat-value">
-                {% if is_ready %}{{ latency }}<span class="stat-unit">ms</span>{% else %}—{% endif %}
+            <div class="stat-row">
+                <div id="latency-value" class="stat-value">
+                    {% if is_ready %}{{ latency }}<span class="stat-unit">ms</span>{% else %}—{% endif %}
+                </div>
+                <svg id="latency-spark" class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img"
+                    {% if not is_ready %}style="visibility: hidden;"{% endif %}>
+                    <title></title>
+                    <path class="spark-area" />
+                    <polyline class="spark-line" />
+                </svg>
             </div>
         </div>
         <div class="card card-stat">
@@ -224,6 +232,49 @@
             const uptimeEl = document.getElementById('uptime-value');
             const cogsForm = document.getElementById('cogs-form');
 
+            // The bot keeps the history, one point per heartbeat ACK, and the stream
+            // resends all of it on connect and after each reading.
+            const spark = document.getElementById('latency-spark');
+            const sparkLine = spark.querySelector('.spark-line');
+            const sparkArea = spark.querySelector('.spark-area');
+            const sparkTitle = spark.querySelector('title');
+            // Keeps a few ms of jitter from filling the full height.
+            const SPARK_MIN_SPAN = 50;
+            // Line colour cut-offs, in ms.
+            const SPARK_OK = 150;
+            const SPARK_WARN = 300;
+
+            // history: {window: seconds shown, points: [[unix time, ms], ...]}, oldest first.
+            function drawSpark({ window: windowSeconds, points }) {
+                if (points.length < 2) {
+                    sparkLine.setAttribute('points', '');
+                    sparkArea.setAttribute('d', '');
+                    sparkTitle.textContent = '';
+                    spark.setAttribute('class', 'spark');
+                    return;
+                }
+                const values = points.map(([, ms]) => ms);
+                const lo = Math.min(...values);
+                const hi = Math.max(...values);
+                const span = Math.max(hi - lo, SPARK_MIN_SPAN);
+                const base = (lo + hi - span) / 2;
+                // Time runs right to left from the newest reading, not from the
+                // browser's clock, which needn't match the bot host's. A history
+                // shorter than the window grows in from the right.
+                const end = points.at(-1)[0];
+                const x = (t) => 100 - (end - t) / windowSeconds * 100;
+                // y runs 2..22 of the 24-unit box, leaving room for the stroke.
+                const y = (ms) => 22 - (ms - base) / span * 20;
+                const line = points.map(([t, ms]) => `${x(t).toFixed(2)},${y(ms).toFixed(2)}`).join(' ');
+                sparkLine.setAttribute('points', line);
+                sparkArea.setAttribute('d', `M${x(points[0][0]).toFixed(2)},24 L${line} L100,24 Z`);
+                const last = values.at(-1);
+                const level = last < SPARK_OK ? 'spark-ok' : last < SPARK_WARN ? 'spark-warn' : 'spark-bad';
+                spark.setAttribute('class', `spark ${level}`);
+                const minutes = Math.max(1, Math.round((end - points[0][0]) / 60));
+                sparkTitle.textContent = `Last ${minutes} min: ${lo} to ${hi} ms`;
+            }
+
             // Seeded from the server render, so the ready/control events every stream
             // opens with don't rebuild a table that already matches.
             let lastReady = cogsForm.dataset.online === 'true';
@@ -283,6 +334,10 @@
                     latencyEl.innerHTML = value ? `${value}<span class="stat-unit">ms</span>` : '—';
                 };
 
+                source.addEventListener('latency-history', (e) => {
+                    drawSpark(JSON.parse(e.data));
+                });
+
                 source.addEventListener('guilds', (e) => {
                     const value = e.data.trim();
                     guildCountEl.textContent = value || '—';
@@ -303,6 +358,9 @@
                     statusEl.style.color = data.ready ? 'var(--green)' : 'var(--red)';
 
                     uptimeEl.dataset.launch = data.launch_time || '';
+                    // Hidden rather than cleared: a gateway reconnect keeps the bot's
+                    // history, and a stopped bot's is replaced by the next one's on connect.
+                    spark.style.visibility = data.ready ? '' : 'hidden';
                     // Looked up fresh each time, not cached: /guilds swaps this button for a
                     // new node (View <-> Hide) via hx-swap-oob, which would make a cached
                     // reference go stale.

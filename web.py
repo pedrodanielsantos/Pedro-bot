@@ -440,7 +440,7 @@ def create_app(supervisor, web_state):
             "bot_name": status.get("bot_name") or "Bot",
             "is_ready": bool(status.get("ready")),
             "logs": logs,
-            "supervisor_status": supervisor.status,
+            "status": supervisor.status,
         })
 
     @app.get("/console/logs/before")

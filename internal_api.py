@@ -1,8 +1,10 @@
 import asyncio
+import collections
 import json
 import logging
 import math
 import os
+import time
 
 import uvicorn
 from fastapi import FastAPI, Body
@@ -17,6 +19,11 @@ COGS_DIR = os.path.join(os.path.dirname(__file__), "cogs")
 
 # Kept well under the 15s run.py allows a stopping process.
 GRACEFUL_SHUTDOWN_TIMEOUT = 5
+
+# Latency history kept for the dashboard's sparkline, by age. bot.latency changes
+# once per heartbeat ACK, and Discord sets the heartbeat interval per connection
+# (45s in its docs' example), so this is about 40 readings at that rate.
+LATENCY_HISTORY_SECONDS = 30 * 60
 
 logger = logging.getLogger("internal_api")
 
@@ -34,6 +41,29 @@ class InternalState:
 
     def __init__(self):
         self.server = None
+        # (unix time, ms) per heartbeat ACK, oldest first. Lives as long as the
+        # bot process, so a page refresh gets it back.
+        self.latency_history = collections.deque()
+        # Bumped on every new reading, so each stream knows when to resend.
+        self.latency_version = 0
+
+
+async def _sample_latency(bot, state):
+    """discord.py reassigns bot.latency only when a heartbeat ACK arrives and
+    dispatches no event for it, so a change in the raw value marks a new ACK.
+    It is inf or nan until the first ACK of a connection."""
+    last = None
+    while True:
+        latency = bot.latency
+        if math.isfinite(latency) and latency != last:
+            last = latency
+            now = time.time()
+            history = state.latency_history
+            history.append((round(now, 1), round(latency * 1000)))
+            while history[0][0] < now - LATENCY_HISTORY_SECONDS:
+                history.popleft()
+            state.latency_version += 1
+        await asyncio.sleep(1)
 
 
 def create_internal_app(bot, state):
@@ -68,6 +98,7 @@ def create_internal_app(bot, state):
             last_latency = "unset"
             last_guild_count = "unset"
             last_ready = "unset"
+            last_latency_version = None
             while True:
                 changed = False
 
@@ -83,6 +114,14 @@ def create_internal_app(bot, state):
                     last_latency = latency_ms
                     changed = True
                     yield f"data: {latency_ms if latency_ms is not None else ''}\n\n"
+
+                # The whole history, on connect and after each reading: about 1KB
+                # per heartbeat, and nothing for the page to merge or reorder.
+                if state.latency_version != last_latency_version:
+                    last_latency_version = state.latency_version
+                    changed = True
+                    history = {"window": LATENCY_HISTORY_SECONDS, "points": list(state.latency_history)}
+                    yield f"event: latency-history\ndata: {json.dumps(history)}\n\n"
 
                 guild_count = len(bot.guilds) if ready else None
                 if guild_count != last_guild_count:
@@ -240,4 +279,9 @@ async def start(bot):
     quiet_uvicorn_logging()
     server = uvicorn.Server(config)
     state.server = server
-    await server.serve()
+    # Runs whether or not a dashboard is open, so the history is there when one is.
+    sampler = asyncio.create_task(_sample_latency(bot, state))
+    try:
+        await server.serve()
+    finally:
+        sampler.cancel()

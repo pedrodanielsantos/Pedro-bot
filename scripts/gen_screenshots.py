@@ -19,6 +19,7 @@ An image is only rewritten when it changed.
 
 import asyncio
 import datetime as dt
+import json
 import os
 import socket
 import sys
@@ -36,6 +37,7 @@ from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
 import web
+from internal_api import LATENCY_HISTORY_SECONDS
 from utils.runtime import console_log
 from utils.runtime.extensions import discover_cog_paths
 from utils.runtime.log import color_log_line
@@ -61,6 +63,19 @@ def fake_internal_api(cogs: list[str]) -> FastAPI:
     """Answers what web.py asks bot.py's internal API for, as a ready bot."""
     app = FastAPI()
     launch_time = (NOW - UPTIME).timestamp()
+    # A full sparkline window at the 45s heartbeat of Discord's docs, ending on
+    # LATENCY_MS. Fixed offsets, so every run draws the same line.
+    heartbeat = 45
+    offsets = [3, 1, -2, 0, 4, 6, 2, -1, -3, 0, 1, 5, 9, 4, 1, -2, 0, 2, 1, -1]
+    readings = [LATENCY_MS + offsets[i % len(offsets)] for i in range(LATENCY_HISTORY_SECONDS // heartbeat - 1)]
+    readings.append(LATENCY_MS)
+    latency_history = {
+        "window": LATENCY_HISTORY_SECONDS,
+        "points": [
+            [NOW.timestamp() - (len(readings) - 1 - i) * heartbeat, ms]
+            for i, ms in enumerate(readings)
+        ],
+    }
 
     @app.get("/status")
     async def status():
@@ -77,6 +92,7 @@ def fake_internal_api(cogs: list[str]) -> FastAPI:
         async def events():
             yield f'event: ready\ndata: {{"ready": true, "launch_time": {launch_time}}}\n\n'
             yield f"data: {LATENCY_MS}\n\n"
+            yield f"event: latency-history\ndata: {json.dumps(latency_history)}\n\n"
             yield f"event: guilds\ndata: {GUILD_COUNT}\n\n"
             # web.py drops a stream silent for longer than its read timeout.
             while True:
@@ -160,7 +176,9 @@ async def capture(base_url: str) -> None:
             await page.goto(base_url + path)
             await page.evaluate("document.fonts.ready")
             await page.wait_for_timeout(SETTLE_MS)
-            save(name, await page.screenshot())
+            # The status dot pulses forever, so without this each run could
+            # capture a different frame and rewrite an unchanged page.
+            save(name, await page.screenshot(animations="disabled"))
 
         await browser.close()
 

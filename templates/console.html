@@ -7,7 +7,7 @@
 <header>
     <div class="header-left">
         <div class="header-name">
-            <div id="header-status-dot" class="dot {{ 'dot-online' if is_ready else 'dot-offline' }}"></div>
+            {% include "partials/status_dot.html" %}
             <span class="header-title">{{ bot_name }}</span>
         </div>
         <div class="header-trail">
@@ -58,12 +58,23 @@
 
         const stickThreshold = 24;
         let stickToBottom = true;
+        // Lines appended since scrolling up, shown on the button.
+        let unseen = 0;
+
+        function renderJump() {
+            const count = unseen > 999 ? "999+" : String(unseen);
+            jumpBtn.textContent = unseen ? `Scroll to bottom · ${count} new` : "Scroll to bottom";
+        }
 
         // Off the bottom the live tail is effectively paused, so the button is both the
         // way back and the only sign of it.
         function setStick(on) {
             stickToBottom = on;
             jumpBtn.classList.toggle("is-visible", !on);
+            if (on && unseen) {
+                unseen = 0;
+                renderJump();
+            }
         }
 
         function pinToBottom() {
@@ -258,6 +269,9 @@
                     if (stickToBottom) {
                         trimToCap();
                         pinToBottom();
+                    } else {
+                        unseen++;
+                        renderJump();
                     }
                 };
             },
@@ -278,14 +292,27 @@
             downloadsMenu.style.left = `${Math.max(gutter, Math.min(rect.left, window.innerWidth - width - gutter))}px`;
         });
 
-        // Mirrors the header dot across tabs. Every connect resends ready.
+        // Mirrors the header dot across tabs, with the states of partials/status_dot.html.
+        // Every connect resends both events. Seeded from the render, so the first
+        // event to arrive can't pair a fresh value with a stale default.
         const statusDot = document.getElementById('header-status-dot');
+        const pendingStatuses = new Set(['running', 'crashed_retrying']);
+        let ready = {{ is_ready | tojson }};
+        let control = {{ status | tojson }};
+        function renderDot() {
+            const state = ready ? 'online' : pendingStatuses.has(control) ? 'pending' : 'offline';
+            statusDot.className = `dot dot-${state}`;
+        }
         liveStream({
             url: () => '/status/stream',
             setup: (source) => {
                 source.addEventListener('ready', (e) => {
-                    const data = JSON.parse(e.data);
-                    statusDot.className = `dot ${data.ready ? 'dot-online' : 'dot-offline'}`;
+                    ready = JSON.parse(e.data).ready;
+                    renderDot();
+                });
+                source.addEventListener('control', (e) => {
+                    control = e.data;
+                    renderDot();
                 });
             },
         });

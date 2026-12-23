@@ -1,0 +1,3 @@
+{# Pending covers a spawn that hasn't reached ready yet and a crash waiting to retry.
+   console.html mirrors this in JS for the stream's ready and control events. #}
+<div id="header-status-dot" class="dot {{ 'dot-online' if is_ready else ('dot-pending' if status in ('running', 'crashed_retrying') else 'dot-offline') }}"{% if oob %} hx-swap-oob="true"{% endif %}></div>

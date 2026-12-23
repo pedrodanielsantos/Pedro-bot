@@ -58,5 +58,5 @@
     </div>
 </span>
 {% if oob %}
-<div id="header-status-dot" class="dot {{ 'dot-online' if is_ready else 'dot-offline' }}" hx-swap-oob="true"></div>
+{% include "partials/status_dot.html" %}
 {% endif %}
