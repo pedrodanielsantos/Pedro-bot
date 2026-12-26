@@ -24,6 +24,7 @@ MUSIC_DEFAULT_VOLUME = 60      # percent, overridable per guild with /config mus
 MUSIC_MAX_VOLUME = 150         # above this the Opus encoder clips audibly
 MUSIC_IDLE_TIMEOUT = 300       # seconds with nothing playing before the bot disconnects
 MUSIC_VOICE_RESUME_DELAY = 6   # seconds to wait out a voice drop, over Lavalink's 5s playerUpdateInterval
+MUSIC_RESTART_DROP = 60_000    # milliseconds a track's position must fall by to count as a restart
 MUSIC_ANNOUNCE_POLL = 0.5      # seconds between checks for a started track's first audio
 MUSIC_ANNOUNCE_TIMEOUT = 15    # seconds without audio before a track goes unannounced, past trackStuckThresholdMs
 MUSIC_QUEUE_PAGE_SIZE = 10     # tracks per /queue page

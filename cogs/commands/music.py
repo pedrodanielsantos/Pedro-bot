@@ -915,7 +915,11 @@ class Music(SessionMixin, commands.Cog):
         if milliseconds > player.current.length:
             raise UserError(f"That's past the end of the track (`{track_length(player.current)}`).")
 
+        # Cleared on both sides, so an update sent during the request isn't
+        # mistaken for a restart by the music manager.
+        player.last_position = 0
         await player.seek(milliseconds)
+        player.last_position = 0
         await self._reply(
             interaction,
             await guild_embed(interaction.guild_id, f"Jumped to `{position}`."),

@@ -373,6 +373,14 @@ nothing playable is left after it. Turned on after the queue has already ended,
 it starts the queue again at once rather than waiting for a track end that won't
 come.
 
+### Expired stream URLs
+
+YouTube stream URLs expire after about 6 hours. When one expires mid-playback,
+`youtube-source` moves to its next client, which starts the track from 0, and no
+event reports it. `music_manager` remembers each `playerUpdate` position, and
+when it falls by `MUSIC_RESTART_DROP` or more it seeks back. A `/seek`, track
+start or track end clears the remembered position, so none of them count.
+
 ## Announcements
 
 Five messages are posted without a command asking for them, all from

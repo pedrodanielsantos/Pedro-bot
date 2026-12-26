@@ -12,6 +12,7 @@ from config.constants import (
     MUSIC_ANNOUNCE_TIMEOUT,
     MUSIC_FALLBACK_ATTEMPTS,
     MUSIC_IDLE_TIMEOUT,
+    MUSIC_RESTART_DROP,
     MUSIC_VOICE_RESUME_DELAY,
 )
 from db.database import get_guild_embed_color
@@ -24,6 +25,7 @@ from utils.music.playback import (
     fill_queue,
     find_replacement,
     format_track,
+    format_track_length,
     idle_notice,
     listeners,
     play_next,
@@ -48,6 +50,7 @@ RECOVERABLE_VOICE_CLOSES = frozenset({
 HELPER_EVENTS = (
     "on_wavelink_node_ready",
     "on_wavelink_websocket_closed",
+    "on_wavelink_player_update",
     "on_wavelink_track_start",
     "on_wavelink_track_end",
     "on_wavelink_track_exception",
@@ -357,6 +360,33 @@ class MusicManager(commands.Cog):
             logger.info(f"Restarted {player.current.identifier} at {position}ms after {payload.code.name}")
 
     @commands.Cog.listener()
+    async def on_wavelink_player_update(self, payload: wavelink.PlayerUpdateEventPayload):
+        """Seeks back when the node restarts a track from 0 without a track end.
+
+        youtube-source does this when a stream URL expires mid-playback: it moves
+        to its next client, which starts from the beginning.
+        """
+        player = payload.player
+        # A player with no track reports 0, which can arrive before its track end.
+        if player is None or player.current is None or payload.position <= 0:
+            return
+        track = player.current
+        if track.is_stream or not track.is_seekable:
+            return
+
+        last = getattr(player, "last_position", 0)
+        if last - payload.position < MUSIC_RESTART_DROP:
+            player.last_position = payload.position
+            return
+
+        # last_position is kept, so if the seek fails the next update retries it.
+        logger.warning(
+            f"Track {_track_ref(track)} restarted at {format_track_length(payload.position)}, "
+            f"seeking back to {format_track_length(last)}"
+        )
+        await player.seek(last)
+
+    @commands.Cog.listener()
     async def on_wavelink_track_start(self, payload: wavelink.TrackStartEventPayload):
         player = payload.player
         if not player:
@@ -367,6 +397,7 @@ class MusicManager(commands.Cog):
         # always runs, since the track end reads it to spot a silent failure.
         _cancel_announcement(player)
         player.audio_track = None
+        player.last_position = 0
         task = asyncio.create_task(self._announce(player, payload.track))
         player.announcement = (payload.track, task)
 
@@ -431,6 +462,7 @@ class MusicManager(commands.Cog):
         if player is None:
             logger.info(f"Track {_track_ref(track)} ended ({payload.reason}), player gone")
             return
+        player.last_position = 0
 
         # A failed load can arrive as finished with no exception before it, so a
         # track that finished while still awaiting its first audio never played.
