@@ -55,6 +55,10 @@ DELETE_MESSAGES_CHOICES = [
 MAX_REASON_LENGTH = 512
 Reason = app_commands.Range[str, 1, MAX_REASON_LENGTH]
 
+# Mod log entries show the duration as typed, so this keeps it within an embed field.
+MAX_DURATION_LENGTH = 50
+Duration = app_commands.Range[str, 1, MAX_DURATION_LENGTH]
+
 # Timeout /moderation warn offers, picked by the member's lifetime warning
 # count. Every warning from the third on offers the 7d step.
 WARN_TIMEOUT_THRESHOLD = 2
@@ -265,7 +269,7 @@ class Moderation(commands.GroupCog, group_name="moderation"):
     @app_commands.choices(delete_messages=DELETE_MESSAGES_CHOICES)
     async def ban(
         self, interaction: discord.Interaction, user_id: str, reason: Reason,
-        duration: Optional[str] = None, delete_messages: Optional[app_commands.Choice[int]] = None,
+        duration: Optional[Duration] = None, delete_messages: Optional[app_commands.Choice[int]] = None,
     ):
         await self._check_permission(interaction, "ban")
 
@@ -371,7 +375,9 @@ class Moderation(commands.GroupCog, group_name="moderation"):
         reason="Reason for the timeout",
         duration="How long to time out for, e.g. 10m, 1h, 7d (max 28 days)",
     )
-    async def timeout(self, interaction: discord.Interaction, member: discord.Member, reason: Reason, duration: str):
+    async def timeout(
+        self, interaction: discord.Interaction, member: discord.Member, reason: Reason, duration: Duration,
+    ):
         await self._check_permission(interaction, "timeout")
         require_outranks(interaction, member)
         require_bot_outranks(member)
