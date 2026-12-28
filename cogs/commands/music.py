@@ -11,8 +11,8 @@ from typing import Optional
 import wavelink
 
 from config.constants import (
+    AUTOCOMPLETE_LIMIT,
     MUSIC_AUTOCOMPLETE_BUDGET,
-    MUSIC_AUTOCOMPLETE_LIMIT,
     MUSIC_AUTOCOMPLETE_MARGIN,
     MUSIC_DEFAULT_VOLUME,
     MUSIC_MAX_VOLUME,
@@ -589,7 +589,7 @@ class Music(SessionMixin, commands.Cog):
             return []
 
         choices = []
-        for track in results[:MUSIC_AUTOCOMPLETE_LIMIT]:
+        for track in results[:AUTOCOMPLETE_LIMIT]:
             label = f"{track.title} - {track.author}"
             # Discord rejects a choice name over 100 characters.
             if len(label) > 100:
@@ -698,7 +698,7 @@ class Music(SessionMixin, commands.Cog):
                 label = label[:97] + "..."
             choices.append(app_commands.Choice(name=label, value=str(number)))
 
-            if len(choices) >= MUSIC_AUTOCOMPLETE_LIMIT:
+            if len(choices) >= AUTOCOMPLETE_LIMIT:
                 break
         return choices
 

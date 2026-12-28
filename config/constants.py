@@ -1,4 +1,5 @@
-# config/constants.py
+# Discord's cap on the choices in one autocomplete response.
+AUTOCOMPLETE_LIMIT = 25
 
 # Lobby settings
 NEW_LOBBY_TRIGGER = "➕ New Lobby"
@@ -6,8 +7,8 @@ LOBBY_NAME = "Lobby"
 LOBBY_EMOJI = "🎧"
 
 # Voice channel settings
-VOICE_VQM     = 2              # int value for discord.VideoQualityMode.full
-VOICE_NAME_MAX_LENGTH = 100    # 100 is the maximum discord will display (tested)
+VOICE_VIDEO_QUALITY = 2        # discord.VideoQualityMode.full
+VOICE_NAME_MAX_LENGTH = 100    # Discord's channel name limit
 
 # Sentinel for "let Discord pick", stored as text since rtc_region=None can't be saved.
 # Regions are configured per guild with /config lobbies region; every other id comes from
@@ -21,14 +22,13 @@ ERROR_COLOR = 0xdd2e44
 
 # Music settings
 MUSIC_DEFAULT_VOLUME = 60      # percent, overridable per guild with /config music volume
-MUSIC_MAX_VOLUME = 150         # above this the Opus encoder clips audibly
+MUSIC_MAX_VOLUME = 150         # percent, the highest /volume and /config music volume accept
 MUSIC_IDLE_TIMEOUT = 300       # seconds with nothing playing before the bot disconnects
 MUSIC_VOICE_RESUME_DELAY = 6   # seconds to wait out a voice drop, over Lavalink's 5s playerUpdateInterval
 MUSIC_RESTART_DROP = 60_000    # milliseconds a track's position must fall by to count as a restart
 MUSIC_ANNOUNCE_POLL = 0.5      # seconds between checks for a started track's first audio
 MUSIC_ANNOUNCE_TIMEOUT = 15    # seconds without audio before a track goes unannounced, past trackStuckThresholdMs
 MUSIC_QUEUE_PAGE_SIZE = 10     # tracks per /queue page
-MUSIC_AUTOCOMPLETE_LIMIT = 25  # Discord's hard cap on autocomplete choices
 MUSIC_AUTOCOMPLETE_BUDGET = 3.0  # seconds Discord allows an autocomplete reply, which can't be deferred
 MUSIC_AUTOCOMPLETE_MARGIN = 0.6  # seconds of that budget held back for the reply to reach Discord
 MUSIC_SEARCH_CACHE = 64          # queries whose results are kept, shared by the query autocomplete and /play
@@ -41,7 +41,7 @@ MUSIC_SEARCH_CACHE_TTL = 180     # seconds a cached search stays usable
 MUSIC_FALLBACK_SOURCES = ("ytmsearch", "ytsearch", "scsearch")
 MUSIC_FALLBACK_TOLERANCE = 15  # seconds a replacement may differ in length from the original
 # Stand-ins tried before a track is given up on. A search only reaches this if
-# every earlier stand-in also failed to play, which SoundCloud now makes routine:
+# every earlier stand-in also failed to play, which SoundCloud makes routine:
 # see the transcoding note in docs/music.md.
 MUSIC_FALLBACK_ATTEMPTS = 3
 
@@ -67,6 +67,6 @@ MUSIC_SPOTIFY_LIMIT = 100  # tracks Spotify's embed page returns for a playlist
 # embed page stops at MUSIC_SPOTIFY_LIMIT on its own. Tidal pages hold 20 each,
 # so 100 is five requests, against a burst of about eight before it starts
 # refusing, which is why raising this runs into the rate limit.
-MUSIC_PLAYLIST_LIMIT = 100
+MUSIC_TIDAL_LIMIT = 100
 # Tracks taken from one YouTube playlist read through the API, at 50 a request.
 MUSIC_YOUTUBE_LIMIT = 2000

@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo, available_timezones
 import discord
 from discord import app_commands
 
+from config.constants import AUTOCOMPLETE_LIMIT
 from utils.text import plural
 
 ALL_TIMEZONES = sorted(available_timezones())
@@ -32,7 +33,7 @@ _PATTERN = re.compile(r"(\d+)\s*([smhdw])", re.IGNORECASE)
 async def timezone_autocomplete(interaction: discord.Interaction, current: str):
     current = current.lower()
     matches = [tz for tz in ALL_TIMEZONES if current in tz.lower()]
-    return [app_commands.Choice(name=tz, value=tz) for tz in matches[:25]]
+    return [app_commands.Choice(name=tz, value=tz) for tz in matches[:AUTOCOMPLETE_LIMIT]]
 
 
 def parse_zone(timezone: str) -> ZoneInfo:

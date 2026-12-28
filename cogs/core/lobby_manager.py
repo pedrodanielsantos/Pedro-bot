@@ -3,7 +3,7 @@ from discord.ext import commands, tasks
 import logging
 
 from db.database import lobby_add, lobby_delete, lobbies_all, lobby_is_tracked
-from config.constants import NEW_LOBBY_TRIGGER, LOBBY_NAME, LOBBY_EMOJI, VOICE_VQM
+from config.constants import NEW_LOBBY_TRIGGER, LOBBY_NAME, LOBBY_EMOJI, VOICE_VIDEO_QUALITY
 from utils.regions import guild_region
 
 logger = logging.getLogger("lobbies")
@@ -84,7 +84,7 @@ class LobbyManager(commands.Cog):
                 # Below every voice channel in the category, so positions never collide.
                 position=max((c.position for c in cat.voice_channels), default=-1) + 1,
                 bitrate=self._max_bitrate(cat.guild),
-                video_quality_mode=discord.VideoQualityMode(VOICE_VQM),
+                video_quality_mode=discord.VideoQualityMode(VOICE_VIDEO_QUALITY),
                 rtc_region=await guild_region(self.bot, member.guild.id),
             )
         except discord.HTTPException as e:

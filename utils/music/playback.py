@@ -11,7 +11,7 @@ import discord
 import wavelink
 
 from config.constants import (
-    MUSIC_AUTOCOMPLETE_LIMIT,
+    AUTOCOMPLETE_LIMIT,
     MUSIC_FALLBACK_SOURCES,
     MUSIC_FALLBACK_TOLERANCE,
     MUSIC_IDLE_TIMEOUT,
@@ -463,7 +463,7 @@ async def _run_search(key: str, query: str) -> list:
         while len(_search_cache) >= MUSIC_SEARCH_CACHE:
             del _search_cache[next(iter(_search_cache))]
         expiry = time.monotonic() + MUSIC_SEARCH_CACHE_TTL
-        _search_cache[key] = (expiry, list(results[:MUSIC_AUTOCOMPLETE_LIMIT]))
+        _search_cache[key] = (expiry, list(results[:AUTOCOMPLETE_LIMIT]))
     return results
 
 

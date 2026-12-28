@@ -8,6 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from config.constants import AUTOCOMPLETE_LIMIT
 from db.database import (
     get_guild_embed_color, reminder_add, reminder_get, reminders_for_user, reminder_count,
     reminder_next_due, reminders_due, reminder_reschedule, reminder_set_repeat,
@@ -347,7 +348,7 @@ class Reminder(commands.GroupCog, group_name="reminder"):
             # Discord rejects a choice name over 100 characters.
             name = prefix + _short(reminder["content"], 100 - len(prefix))
             choices.append(app_commands.Choice(name=name, value=str(reminder["id"])))
-        return choices[:25]
+        return choices[:AUTOCOMPLETE_LIMIT]
 
     async def _get_owned(self, interaction: discord.Interaction, value: str) -> dict:
         """Resolves a picked or typed ID like 12 or #12 to the caller's reminder."""

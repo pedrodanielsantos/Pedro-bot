@@ -25,7 +25,7 @@ from dataclasses import dataclass
 import aiohttp
 from dotenv import load_dotenv
 
-from config.constants import MUSIC_PLAYLIST_LIMIT
+from config.constants import MUSIC_TIDAL_LIMIT
 from utils.music.playback import PendingTrack
 
 load_dotenv()
@@ -370,7 +370,7 @@ async def fetch_collection(
     """An album or playlist's tracks, or None if it couldn't be read.
 
     Pages hold 20 and the cursor has to be followed one at a time, so this stops
-    at MUSIC_PLAYLIST_LIMIT rather than walking a collection of any size. The
+    at MUSIC_TIDAL_LIMIT rather than walking a collection of any size. The
     total is reported separately, so the caller can say what was left behind.
     """
     template = _ALBUM_PAGE if kind == "album" else _PLAYLIST_PAGE
@@ -390,7 +390,7 @@ async def fetch_collection(
     artwork = _cover_art(payload)
     tracks = _page_tracks(payload)
     path = _next_path(payload)
-    while path and len(tracks) < MUSIC_PLAYLIST_LIMIT:
+    while path and len(tracks) < MUSIC_TIDAL_LIMIT:
         payload = await _api_get(session, path + _PAGE_INCLUDE)
         if not payload:
             # Whatever was read still plays, so a page that fails mid-collection
@@ -407,5 +407,5 @@ async def fetch_collection(
         logger.warning(f"No artists in the Tidal response for {kind} {identifier}")
 
     return TidalCollection(
-        name, max(total, len(tracks)), tracks[:MUSIC_PLAYLIST_LIMIT], artwork
+        name, max(total, len(tracks)), tracks[:MUSIC_TIDAL_LIMIT], artwork
     )

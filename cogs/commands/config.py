@@ -5,7 +5,9 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from config.constants import EMBED_COLOR, MUSIC_DEFAULT_VOLUME, MUSIC_MAX_VOLUME, NEW_LOBBY_TRIGGER, VOICE_VQM
+from config.constants import (
+    AUTOCOMPLETE_LIMIT, EMBED_COLOR, MUSIC_DEFAULT_VOLUME, MUSIC_MAX_VOLUME, NEW_LOBBY_TRIGGER, VOICE_VIDEO_QUALITY,
+)
 from db.database import (
     add_autorole, get_autoroles, get_guild_embed_color, get_guild_settings, get_rules_settings,
     get_welcome_message, remove_autorole, rule_add, rule_delete, rule_move, rule_update, rules_get,
@@ -201,7 +203,7 @@ class Config(commands.GroupCog, group_name="config", group_description="Configur
                 NEW_LOBBY_TRIGGER,
                 position=0,
                 bitrate=category.guild.bitrate_limit,
-                video_quality_mode=discord.VideoQualityMode(VOICE_VQM),
+                video_quality_mode=discord.VideoQualityMode(VOICE_VIDEO_QUALITY),
                 rtc_region=await guild_region(self.bot, interaction.guild_id),
             )
 
@@ -384,7 +386,7 @@ class Config(commands.GroupCog, group_name="config", group_description="Configur
             if len(name) > 100:
                 name = name[:97] + "..."
             choices.append(app_commands.Choice(name=name, value=str(n)))
-        return choices[:25]
+        return choices[:AUTOCOMPLETE_LIMIT]
 
     @rules.command(name="add", description="Add a server rule")
     @app_commands.describe(

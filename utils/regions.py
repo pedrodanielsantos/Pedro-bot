@@ -6,14 +6,11 @@ from discord import app_commands
 from discord.ext import commands
 from discord.http import Route
 
-from config.constants import VOICE_REGION_AUTOMATIC
+from config.constants import AUTOCOMPLETE_LIMIT, VOICE_REGION_AUTOMATIC
 from db.database import get_guild_lobby_region
 from utils.errors import UserError
 
 logger = logging.getLogger("regions")
-
-# Discord accepts at most 25 autocomplete suggestions per response.
-AUTOCOMPLETE_LIMIT = 25
 
 # Cached on the bot, not at module level: reload_shared_modules() re-imports every
 # utils.* module on a cog reload, which would drop module-level state.

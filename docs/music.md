@@ -624,7 +624,7 @@ and the command gives up rather than holding the interaction open.
 
 ### Why collections stop at 100
 
-`MUSIC_PLAYLIST_LIMIT` caps what one link contributes. Pages hold 20 and the
+`MUSIC_TIDAL_LIMIT` caps what one link contributes. Pages hold 20 and the
 cursor has to be followed one at a time, so 100 tracks is five requests and
 about a second, while a 10,000 track playlist would be 500 requests and run
 straight into the rate limit.
