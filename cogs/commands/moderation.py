@@ -40,6 +40,17 @@ PERMISSIONS = {
 MAX_TIMEOUT_DURATION = timedelta(days=28)
 MAX_TEMP_BAN_DURATION = timedelta(days=3650)
 
+# Values are in seconds. Discord deletes at most 7 days of messages on a ban.
+# The names also complete the ban confirmation, in lowercase.
+DELETE_MESSAGES_CHOICES = [
+    app_commands.Choice(name="Last hour", value=3600),
+    app_commands.Choice(name="Last 6 hours", value=21600),
+    app_commands.Choice(name="Last 12 hours", value=43200),
+    app_commands.Choice(name="Last 24 hours", value=86400),
+    app_commands.Choice(name="Last 3 days", value=259200),
+    app_commands.Choice(name="Last 7 days", value=604800),
+]
+
 # Discord's limit for an audit log reason.
 MAX_REASON_LENGTH = 512
 Reason = app_commands.Range[str, 1, MAX_REASON_LENGTH]
@@ -249,8 +260,13 @@ class Moderation(commands.GroupCog, group_name="moderation"):
         user_id="The ID of the user to ban",
         reason="Reason for the ban",
         duration="How long the ban should last, e.g. 30m, 12h, 7d (leave empty for a permanent ban)",
+        delete_messages="How far back to delete the user's messages (leave empty to delete none)",
     )
-    async def ban(self, interaction: discord.Interaction, user_id: str, reason: Reason, duration: Optional[str] = None):
+    @app_commands.choices(delete_messages=DELETE_MESSAGES_CHOICES)
+    async def ban(
+        self, interaction: discord.Interaction, user_id: str, reason: Reason,
+        duration: Optional[str] = None, delete_messages: Optional[app_commands.Choice[int]] = None,
+    ):
         await self._check_permission(interaction, "ban")
 
         try:
@@ -279,7 +295,10 @@ class Moderation(commands.GroupCog, group_name="moderation"):
             require_bot_outranks(member)
 
         try:
-            await interaction.guild.ban(discord.Object(id=target_id), reason=reason, delete_message_seconds=0)
+            await interaction.guild.ban(
+                discord.Object(id=target_id), reason=reason,
+                delete_message_seconds=delete_messages.value if delete_messages else 0,
+            )
         except discord.NotFound:
             raise UserError("That user doesn't exist.")
         except discord.Forbidden:
@@ -289,14 +308,17 @@ class Moderation(commands.GroupCog, group_name="moderation"):
             unban_at = int((discord.utils.utcnow() + parsed_duration).timestamp())
             case_number = await self._log_case(interaction.guild, "Ban", target_id, interaction.user.id, reason, duration)
             await temp_ban_add(interaction.guild_id, target_id, unban_at, case_number)
-            description = f"Banned <@{target_id}> (`{target_id}`) for `{duration}`."
+            description = f"Banned <@{target_id}> (`{target_id}`) for `{duration}`"
         else:
             # An earlier temporary ban would otherwise still expire.
             await temp_ban_remove(interaction.guild_id, target_id)
             await self._log_case(interaction.guild, "Ban", target_id, interaction.user.id, reason, None)
-            description = f"Banned <@{target_id}> (`{target_id}`)."
+            description = f"Banned <@{target_id}> (`{target_id}`)"
 
-        embed = success_embed(description)
+        if delete_messages:
+            description += f" and deleted their messages from the {delete_messages.name.lower()}"
+
+        embed = success_embed(f"{description}.")
         await interaction.followup.send(embed=embed, ephemeral=True)
 
     @app_commands.command(name="unban", description="Unbans a user from the server")
